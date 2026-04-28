@@ -1,10 +1,10 @@
 ---
 name: salesforce-renegadevrna
-owner: TBD
+owner: renegade-system
 tier: 1
 repo: https://github.com/renegade-org/salesforce
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: apex
@@ -24,7 +24,7 @@ Salesforce DX project for Renegade Insurance (package name: `RenegadeVRNA`). Com
 ## Open questions
 
 - Owner / primary maintainer
-- Oncall, Slack channel, production dashboards
+- Oncall, Teams channel, production dashboards
 - Tier-1 critical paths (which 62+ modules are tier-1?)
 - Governor-limit hot spots — link to Apex governor-limit playbook (TODO: write one)
 

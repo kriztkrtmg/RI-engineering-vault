@@ -1,10 +1,10 @@
 ---
 name: prism
-owner: TBD
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/prism
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java

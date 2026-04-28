@@ -1,10 +1,10 @@
 ---
 name: kaleidoscope
-owner: TBD
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/kaleidoscope
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
@@ -22,7 +22,7 @@ Insurance document intelligence platform. Parses policy documents, extracts stru
 ## Open questions
 
 - Owner / primary maintainer
-- Oncall, Slack channel, production dashboards
+- Oncall, Teams channel, production dashboards
 - v1 deprecation timeline
 - Accuracy benchmarks per version
 - Downstream consumers

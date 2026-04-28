@@ -1,10 +1,10 @@
 ---
 name: renegade-synergy
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/renegade-synergy
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java
@@ -25,7 +25,7 @@ Stack signals (Gradle + Docker) suggest Java/Spring Boot — confirm with team.
 
 - What does this service do? (capture in one paragraph)
 - Owner / primary maintainer
-- Tier, oncall, Slack, dashboards
+- Tier, oncall, Teams, dashboards
 - Upstream / downstream services
 
 ## Related

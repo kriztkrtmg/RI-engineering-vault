@@ -1,16 +1,15 @@
 ---
 name: athena
-owner: TBD  # confirm and update
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/athena
-oncall: TBD
-slack_channel: TBD
-dashboards:
-  - TBD
-runbooks:
-  - "[[runbooks/ecs-fargate-deploy]]"  # to be created
+oncall: ""
+teams_channel: ""
+dashboards: []
+runbooks: []
 language: go
-last_reviewed: 2026-04-27
+status: active
+last_reviewed: 2026-04-28
 tags: [service, "service/athena"]
 ---
 
@@ -78,9 +77,7 @@ curl http://localhost:8099/athena/health/live
 
 The following are placeholders pending confirmation from the team — update this note (and remove this section) once filled in:
 
-- Service owner / primary maintainer
-- Oncall rotation
-- Slack channel for the service
-- Production dashboards (latency, error rate, Fenris dependency health)
+- Teams channel for the service
+- Production dashboards (latency, error rate, Fenris dependency health) — when stood up
 - SLOs and error budget policy
 - Downstream consumers (which Renegade services depend on Athena)

@@ -45,7 +45,7 @@ Personal punch list for the engineer driving this rollout. Check items off as yo
 - [ ] Pick one steward per team — Platform, Backend (Java/Go/Python), Frontend, Salesforce, Data, SRE
 - [ ] Confirm pilot team (suggest: Platform/Infra)
 - [ ] Schedule 30-min training session for all-engineering
-- [ ] Draft Slack announcement (1 short message + link to `00-rollout/onboarding-checklist.md`)
+- [ ] Draft Teams announcement (1 short message + link to `00-rollout/onboarding-checklist.md`)
 
 ### Seed real content (so vault isn't empty on launch)
 
@@ -65,7 +65,7 @@ Personal punch list for the engineer driving this rollout. Check items off as yo
 ## Phase 4 — Launch
 
 - [ ] All-hands training session delivered
-- [ ] Slack announcement posted
+- [ ] Teams announcement posted
 - [ ] Pilot team kicks off Week 1 of `00-rollout/team-todos.md`
 - [ ] Set up weekly check-in with stewards (15 min, Friday)
 

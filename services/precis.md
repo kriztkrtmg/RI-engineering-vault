@@ -1,10 +1,10 @@
 ---
 name: precis
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/precis
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java
@@ -23,7 +23,7 @@ Sibling of [[services/sage-precis]]. Stack: Java 11, Spring Boot, Gradle 6.8, Mo
 
 - Owner / primary maintainer
 - Relationship to [[services/sage-precis]] — same code? legacy mirror? successor?
-- Tier, oncall, Slack, dashboards
+- Tier, oncall, Teams, dashboards
 
 ## Related
 

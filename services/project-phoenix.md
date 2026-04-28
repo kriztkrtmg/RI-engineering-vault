@@ -1,10 +1,10 @@
 ---
 name: project-phoenix
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/project-phoenix
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: TBD

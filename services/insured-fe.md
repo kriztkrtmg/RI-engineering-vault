@@ -1,10 +1,10 @@
 ---
 name: insured-fe
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/insured-fe
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: typescript

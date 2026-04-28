@@ -1,10 +1,10 @@
 ---
 name: oracle
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/oracle
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: go
@@ -23,7 +23,7 @@ Go service. Stack: Go, MongoDB, Redis, Docker. Local dev: `make local` runs infr
 
 - What does Oracle do? (capture in one paragraph)
 - Owner / primary maintainer
-- Tier, oncall, Slack, dashboards
+- Tier, oncall, Teams, dashboards
 - Upstream / downstream services
 - Relationship to [[services/athena]] (also Go + Mongo + Redis) — overlap or distinct?
 

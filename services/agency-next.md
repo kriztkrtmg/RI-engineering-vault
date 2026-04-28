@@ -1,10 +1,10 @@
 ---
 name: agency-next
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/agency-next
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: typescript
@@ -23,7 +23,7 @@ Frontend web application for AgencyHeight — insurance marketplace and agency-m
 
 - Owner / primary maintainer
 - Tier (1/2/3)
-- Oncall rotation, Slack channel, production dashboards
+- Oncall rotation, Teams channel, production dashboards
 - SLOs (page load, error rate)
 - Auth model with the backend
 

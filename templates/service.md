@@ -1,13 +1,14 @@
 ---
 name: <service-name>
-owner: <team>
-tier: 2  # 1 = critical, 2 = important, 3 = best-effort
+owner: renegade-system  # team or service-account that owns this service
+tier: 2                  # 1 = critical, 2 = important, 3 = best-effort
 repo: https://github.com/renegade-org/<repo>
-oncall: <pagerduty-rotation>
-slack_channel: "#<channel>"
-dashboards: []  # e.g., ["https://grafana.../d/abc"]
-runbooks: []    # e.g., ["[[runbooks/your-runbook]]"]
-language: <java|go|python|typescript|apex>
+oncall: ""               # PagerDuty rotation name once SRE practice forms; "" if none
+teams_channel: ""        # Microsoft Teams channel for the service (e.g., "Eng - Athena")
+dashboards: []           # URLs to Grafana / CloudWatch / Datadog dashboards
+runbooks: []             # e.g., ["[[runbooks/your-runbook]]"]
+language: <java|go|python|typescript|apex|hcl>
+status: active           # active | stub | deprecated | greenfield
 last_reviewed: <% tp.date.now("YYYY-MM-DD") %>
 tags: [service, "service/<name>"]
 ---

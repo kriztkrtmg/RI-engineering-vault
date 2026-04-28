@@ -1,10 +1,10 @@
 ---
 name: qa-automation
-owner: TBD
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/qa-automation
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
@@ -24,7 +24,7 @@ Zero-touch AI-driven QA automation platform. YAML test specs → auto-generated 
 ## Open questions
 
 - Owner / primary maintainer
-- Slack channel, dashboards
+- Teams channel, dashboards
 - Coverage targets (% of features with regression specs)
 - Flaky-test SLO
 

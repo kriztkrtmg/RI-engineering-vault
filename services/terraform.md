@@ -1,10 +1,10 @@
 ---
 name: terraform
-owner: TBD
+owner: renegade-system
 tier: 1
 repo: https://github.com/renegade-org/terraform
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: hcl

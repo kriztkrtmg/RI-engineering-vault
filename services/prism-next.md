@@ -1,10 +1,10 @@
 ---
 name: prism-next
-owner: TBD
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/prism-next
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
@@ -22,7 +22,7 @@ LLM-augmented insurance quote orchestration engine. Replaces the legacy [[servic
 ## Open questions
 
 - Owner / primary maintainer
-- Oncall, Slack channel, production dashboards
+- Oncall, Teams channel, production dashboards
 - LLM model + version pinning
 - Carrier coverage parity vs. [[services/prism]]
 - SLOs (latency, availability, accuracy)

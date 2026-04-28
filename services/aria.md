@@ -1,10 +1,10 @@
 ---
 name: aria
-owner: TBD
+owner: renegade-system
 tier: 2
 repo: https://github.com/renegade-org/aria
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
@@ -22,7 +22,7 @@ ARIA — Insurance Analytics & Quote Estimation Platform. RAG-powered chatbot th
 ## Open questions
 
 - Owner / primary maintainer
-- Oncall, Slack channel, production dashboards
+- Oncall, Teams channel, production dashboards
 - Embedding model + version pinning
 - SLOs (response time, accuracy floor)
 

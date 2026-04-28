@@ -1,10 +1,10 @@
 ---
 name: cosmos
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/cosmos
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java
@@ -21,7 +21,7 @@ CAPT — Contact, Accounts, Policy and Transaction service. Handles all CAPT dat
 
 ## Open questions
 
-- Owner / primary maintainer, oncall, Slack channel
+- Owner / primary maintainer, oncall, Teams channel
 - Tier
 - Kafka topics owned + consumers
 - Relationship to [[services/agencyheight-platform]] CRM module — overlap or distinct?

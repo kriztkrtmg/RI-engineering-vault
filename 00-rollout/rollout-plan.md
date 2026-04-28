@@ -41,7 +41,7 @@ Make Obsidian the single, shared source of truth for Renegade engineering knowle
 
 ### Weeks 3-4 — Service catalog blitz
 - Every team produces one note per service they own
-- Frontmatter required: `owner`, `repo`, `oncall`, `dashboards`, `slack_channel`, `tier`
+- Frontmatter required: `owner`, `repo`, `oncall`, `dashboards`, `teams_channel`, `tier`
 - Dataview-powered index page auto-generates from frontmatter
 
 ### Weeks 5-6 — Migration

@@ -1,10 +1,10 @@
 ---
 name: agencyheight-platform
-owner: TBD
+owner: renegade-system
 tier: 1
 repo: https://github.com/renegade-org/agencyheight-platform
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java
@@ -31,7 +31,7 @@ Backend platform for AgencyHeight — multi-tenant insurance marketplace and age
 ## Open questions
 
 - Owner / primary maintainer
-- Oncall rotation, Slack channel, production dashboards
+- Oncall rotation, Teams channel, production dashboards
 - SLOs (latency, availability)
 - Downstream consumers — confirm and link
 

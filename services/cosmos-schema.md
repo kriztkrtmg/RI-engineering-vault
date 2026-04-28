@@ -1,10 +1,10 @@
 ---
 name: cosmos-schema
-owner: TBD
+owner: renegade-system
 tier: TBD
 repo: https://github.com/renegade-org/cosmos-schema
-oncall: TBD
-slack_channel: TBD
+oncall: ""
+teams_channel: ""
 dashboards: []
 runbooks: []
 language: java
