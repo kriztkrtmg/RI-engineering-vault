@@ -43,11 +43,12 @@ Target: complete in your first week. Print it, check items off, push back if any
 - [ ] Open one repo you'll work in
 - [ ] Confirm its `CLAUDE.md` references vault paths (e.g., `~/vaults/renegade/services/<service>.md`)
 - [ ] If it doesn't, add a section — see [[onboarding/claude-code-integration]]
-- [ ] Install the Renegade Claude Code plugin (gives you `/renegade:vault-sync` and future skills):
+- [ ] Install the Renegade Claude Code plugin (gives you `/renegade:vault-sync`, the 13 standard agents, and future skills):
   ```bash
   claude plugin install github://renegade-org/renegade-claude-plugin --scope project
   ```
   Requires a GitHub PAT with `read:repo` on `renegade-org` (or run `gh auth login` first).
+- [ ] **Update your `~/.claude/CLAUDE.md`** with the agent table from the [plugin README's "After install" section](https://github.com/renegade-org/renegade-claude-plugin#after-install--update-your-global-claudemd) — this tells Claude to prefer `renegade:<agent>` over same-named agents from other plugins (e.g., `feature-dev:code-reviewer`).
 - [ ] Run a Claude Code session, confirm it can read the vault
 - [ ] Run `/renegade:vault-sync` in your repo — sanity-checks that your repo's vault note matches reality
 
