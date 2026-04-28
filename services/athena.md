@@ -74,8 +74,10 @@ Domain code never imports adapter packages. Mock adapters exist for local dev so
 ## Local development
 
 ```bash
-cp .env.example .env   # populate Fenris credentials (or rely on stub adapter)
-make docker-up          # MongoDB + Redis + API
+cp .env.example .env       # populate Fenris credentials (or rely on mock adapter)
+make docker-up             # Redis via docker-compose
+make run                   # Gin server on :8099 (or `make dev` for air hot-reload)
+make test                  # unit; `make test-integration` needs Redis up
 curl http://localhost:8099/athena/health/live
 ```
 
