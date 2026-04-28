@@ -34,4 +34,4 @@ If the steps above made things worse, here's how to undo.
 ## Related
 
 - services/your-service (replace with `[[services/your-service]]` once filled in)
-- incidents/YYYY-MM-DD-short-title
+- (link related incidents once they exist)

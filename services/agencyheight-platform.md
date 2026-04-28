@@ -71,7 +71,7 @@ Server: `http://localhost:8080`. Postman collection in `docs/`.
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

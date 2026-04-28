@@ -99,7 +99,7 @@ Detailed docs: `docs/resources/{architecture,database-schema,pipeline-operations
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

@@ -79,7 +79,7 @@ API: `http://localhost:9099`. Swagger: `/docs`.
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

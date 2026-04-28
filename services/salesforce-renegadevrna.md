@@ -80,7 +80,7 @@ sf project retrieve start
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

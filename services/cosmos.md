@@ -61,7 +61,7 @@ java -jar build/libs/capt.jar
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

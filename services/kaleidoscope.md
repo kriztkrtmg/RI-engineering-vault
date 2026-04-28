@@ -67,7 +67,7 @@ Health: `http://localhost:8002/kaleidoscope/health`. Swagger: `/kaleidoscope/doc
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

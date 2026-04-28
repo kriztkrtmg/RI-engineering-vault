@@ -67,7 +67,7 @@ App runs at `http://localhost:3000`.
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

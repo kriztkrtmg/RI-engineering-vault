@@ -69,7 +69,7 @@ Service: `http://localhost:8098/oracle/health`. Mongo Express at `:8081`, Redis 
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

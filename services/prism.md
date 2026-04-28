@@ -61,7 +61,7 @@ Architecture wiki + Rater Engine API docs live in Azure DevOps (`Covered-By-Sage
 
 ## Recent incidents
 
-(none recorded — link [[incidents/YYYY-MM-DD-short]] here as they occur)
+(none yet)
 
 ## Open questions
 

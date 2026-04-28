@@ -69,7 +69,7 @@ Domain code never imports adapter packages. Mock adapters exist for local dev so
 
 ## Recent incidents
 
-(none recorded — link `[[incidents/YYYY-MM-DD-<short>]]` here as they occur)
+(none yet)
 
 ## Local development
 

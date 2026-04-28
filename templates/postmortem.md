@@ -1,5 +1,5 @@
 ---
-title: <YYYY-MM-DD> <short summary>
+title: "Incident <% tp.date.now('YYYY-MM-DD') %>: REPLACE WITH SHORT SUMMARY"
 date: <% tp.date.now("YYYY-MM-DD") %>
 severity: sev2  # sev1 | sev2 | sev3
 duration_min: 

@@ -45,4 +45,4 @@ Inputs → core responsibilities → outputs. Link diagrams in `excalidraw/`.
 
 ## Recent incidents
 
-(none yet — link `[[incidents/YYYY-MM-DD-short-title]]` here as they occur)
+(none yet)
