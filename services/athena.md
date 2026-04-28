@@ -29,22 +29,27 @@ Athena is **not** in the request-critical path for quoting — it's an enrichmen
 
 ## Architecture
 
-Hexagonal (ports & adapters):
-- **Domain** — enrichment, scoring, fraud, cross-sell models
-- **Ports** — interfaces in `internal/ports/` (or equivalent) for every external dependency
-- **Adapters** — Fenris adapter, MongoDB adapter, Redis adapter, HTTP transport
+Hexagonal (ports & adapters), Go 1.24, Gin HTTP server. **Stateless by design in v0.1 — no DB.** All persistence is via Redis cache only.
 
-Domain code never imports adapter packages. Stub adapters exist for `local` so the service runs without Fenris credentials.
+- **Domain** — `internal/domain/model/`, `port/inbound/` (services), `port/outbound/` (adapters)
+- **Application** — `prefill/` (auto/home/life/commercial), `scoring/` (6-component weighted risk model), `underwriting/` (STP engine + manual-review queue), `fraud/` (8 patterns), `crosssell/`, `fenriscache/`
+- **Adapters** — `fenrisclient/` (OAuth 2.0 + circuit breaker + retries), `rediscache/`, Gin HTTP handlers, mocks for tests
+
+Domain code never imports adapter packages. Mock adapters exist for local dev so the service runs without Fenris credentials. ~47 endpoints under `/athena/api/v1/` (prefill, risk, underwriting, fraud, crosssell, lead-score).
+
+**Resilience per Fenris endpoint:** circuit breaker (50% failure rate over 10-req window, 60s open), exponential retry (1/2/4s on 408/429/5xx), 5s/15s request/total timeout, stale-cache fallback with `"stale": true`.
+
+**STP thresholds:** auto-approve ≥ 700, auto-decline ≤ 250, manual review 251–699 or premium > $50K. Risk tiers 1–5 mapped to loss-ratio bands.
 
 **Key endpoints (local):**
-- Health: `http://localhost:8099/athena/health/live`
+- Health: `http://localhost:8099/athena/health/live` (liveness), `/health/ready` (Redis check)
 - Swagger: `http://localhost:8099/athena/swagger/index.html`
 
 ## Dependencies
 
-- **Upstream** (we call): Fenris Digital APIs (third-party)
-- **Downstream** (these call us): TBD — confirm with team
-- **Datastores**: MongoDB (enrichment cache + decisioning records), Redis (rate-limit + short-lived cache)
+- **Upstream** (we call): Fenris Digital APIs — `/auto/prefill`, `/property/prefill`, `/commercial/prefill`, `/life/prefill`, `/dri`, `/license/lookup`, `/lead/score` (TTLs 1h–72h)
+- **Downstream** (these call us): [[services/aria]] (optional Athena enrichment for property/cross-sell), and any Renegade quoting flow needing prefill/scoring — confirm full list with team
+- **Datastores**: Redis 7+ only (cache + token store); **no MongoDB in v0.1** despite earlier docs
 - **Deployment**: AWS ECS Fargate via [[services/terraform]] (`terraform/services/athena/`)
 
 ## Operational
@@ -56,9 +61,10 @@ Domain code never imports adapter packages. Stub adapters exist for `local` so t
 
 ## Security
 
-- **Auth model**: TBD — confirm whether internal service-to-service auth (mTLS, JWT, IAM) is in place
+- **Auth model**: Auth0 JWT (`Authorization: Bearer <token>`) — toggle via `AUTH0_ENABLED` (off in dev)
+- **Correlation/idempotency**: every request/response carries `X-Correlation-ID`; writes accept `X-Idempotency-Key`
 - **PII handled**: enrichment payloads include name, address, vehicle/property data — never log raw payloads
-- **Secrets**: Fenris credentials externalized via env; no hardcoded keys
+- **Secrets**: Fenris credentials externalized via env (`FENRIS_CLIENT_ID/SECRET`, token URL, base URL); SSM-backed in [[services/terraform]]
 - **Threat model**: TBD
 
 ## Recent incidents
@@ -81,3 +87,9 @@ The following are placeholders pending confirmation from the team — update thi
 - Production dashboards (latency, error rate, Fenris dependency health) — when stood up
 - SLOs and error budget policy
 - Downstream consumers (which Renegade services depend on Athena)
+- v0.2 roadmap: MongoDB persistence, renewal intelligence, life-events, async workers — currently absent
+
+## Related
+
+- [[services/aria]] — optional consumer (property enrichment + cross-sell)
+- [[services/terraform]] — deployment

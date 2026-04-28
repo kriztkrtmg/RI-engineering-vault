@@ -15,19 +15,26 @@ tags: [service, "service/renegade-synergy", "status/stub"]
 
 # renegade-synergy
 
-> **Stub** — owning team needs to fill this in. See [[00-rollout/team-todos]].
+> **Stub** — `README.md` is the default Bitbucket placeholder ("Edit a file, create a new file, and clone from Bitbucket in under 2 minutes"). Replace with a real description before treating any of this as authoritative.
 
-> README is the default Bitbucket placeholder. Replace with a real description.
+## Repo signals
 
-Stack signals (Gradle + Docker) suggest Java/Spring Boot — confirm with team.
+- **Build**: Gradle (`build.gradle`, `settings.gradle`, `gradlew`), Docker (`Dockerfile`), Bitbucket Pipelines (`bitbucket-pipelines.yml`) — likely Java/Spring Boot
+- **Root project name**: `synergy`
+- **Subprojects** (`settings.gradle`):
+  - `lender-dock` — `build.gradle` + `src/`
+  - `salesforce-veruna` — `build.gradle` + `src/`
+- **Naming hints**: `salesforce-veruna` echoes the VRNA / Veruna namespace used in [[services/salesforce-renegadevrna]] and [[services/aria]]; `lender-dock` suggests a lender-integration adapter (mortgage / escrow workflows)
 
 ## Open questions
 
-- What does this service do? (capture in one paragraph)
+- What does this service do? (one paragraph — confirm with team before filling in)
 - Owner / primary maintainer
 - Tier, oncall, Teams, dashboards
-- Upstream / downstream services
+- Upstream / downstream services — likely interacts with Salesforce VRNA org and lender systems
+- Whether `lender-dock` and `salesforce-veruna` are independently deployed or co-deployed
+- Replace placeholder README and add real architecture docs
 
 ## Related
 
-- (link related services once domain is clarified)
+- [[services/salesforce-renegadevrna]] — `salesforce-veruna` subproject naming overlaps with the VRNA namespace
