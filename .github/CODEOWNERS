@@ -2,50 +2,40 @@
 # Last matching pattern wins. Pair with branch protection's
 # "Require review from Code Owners" to enforce.
 #
-# All handles below are GitHub Teams under the renegade-org org.
-# Teams must exist (Settings -> Teams -> New team) and have at least
-# one member, or GitHub will silently skip the assignment.
+# Current shape: a single team (@renegade-org/eng-leadership) owns
+# the whole vault. This matches today's org reality where leadership,
+# platform, and SRE responsibilities sit with the same group.
+#
+# As the org grows and dedicated teams form, split ownership by
+# uncommenting and tuning the lines below.
 
-# Fallback — every path needs at least one owner
-*                       @renegade-org/engineering
+# Everything — single owner for now
+*                       @renegade-org/eng-leadership
 
-# Rollout docs — driven by eng leadership
-/00-rollout/            @renegade-org/eng-leadership
-
-# Templates — careful, changes ripple to every new note
-/templates/             @renegade-org/eng-leadership
-
-# ADRs — architectural decisions
-/adrs/                  @renegade-org/eng-leadership
-
-# Service notes — owned by the team that runs the service.
-# Add a line per service as its owning team is confirmed.
-/services/athena.md     @renegade-org/platform
-# /services/cosmos.md           @renegade-org/backend-java
-# /services/cosmos-schema.md    @renegade-org/backend-java
-# /services/prism.md            @renegade-org/backend-java
-# /services/prism-next.md       @renegade-org/backend-python
-# /services/precis.md           @renegade-org/backend-java
-# /services/sage-precis.md      @renegade-org/backend-java
-# /services/aria.md             @renegade-org/data
-# /services/kaleidoscope.md     @renegade-org/data
-# /services/oracle.md           @renegade-org/backend-go
-# /services/agency-next.md      @renegade-org/frontend
-# /services/insured-fe.md       @renegade-org/frontend
-# /services/agencyheight-platform.md  @renegade-org/backend-java
-# /services/salesforce-renegadevrna.md @renegade-org/salesforce
-# /services/qa-automation.md    @renegade-org/qa
-# /services/terraform.md        @renegade-org/platform
-
-# Runbooks — SRE-led
-/runbooks/              @renegade-org/sre
-
-# Incidents — SRE owns the postmortem process; the author is implicit co-owner via the PR
-/incidents/             @renegade-org/sre
-
-# Onboarding — eng leadership owns the engineer experience
-/onboarding/            @renegade-org/eng-leadership
-
-# People & decisions — eng leadership
-/people/                @renegade-org/eng-leadership
-/decisions/             @renegade-org/eng-leadership
+# ---- Future per-discipline split (uncomment when teams exist) ----
+#
+# /00-rollout/                          @renegade-org/eng-leadership
+# /templates/                           @renegade-org/eng-leadership
+# /adrs/                                @renegade-org/eng-leadership
+# /runbooks/                            @renegade-org/sre
+# /incidents/                           @renegade-org/sre
+# /onboarding/                          @renegade-org/eng-leadership
+# /people/                              @renegade-org/eng-leadership
+# /decisions/                           @renegade-org/eng-leadership
+#
+# /services/athena.md                   @renegade-org/platform
+# /services/terraform.md                @renegade-org/platform
+# /services/cosmos.md                   @renegade-org/backend-java
+# /services/cosmos-schema.md            @renegade-org/backend-java
+# /services/prism.md                    @renegade-org/backend-java
+# /services/precis.md                   @renegade-org/backend-java
+# /services/sage-precis.md              @renegade-org/backend-java
+# /services/agencyheight-platform.md    @renegade-org/backend-java
+# /services/oracle.md                   @renegade-org/backend-go
+# /services/prism-next.md               @renegade-org/backend-python
+# /services/aria.md                     @renegade-org/data
+# /services/kaleidoscope.md             @renegade-org/data
+# /services/agency-next.md              @renegade-org/frontend
+# /services/insured-fe.md               @renegade-org/frontend
+# /services/salesforce-renegadevrna.md  @renegade-org/salesforce
+# /services/qa-automation.md            @renegade-org/qa
