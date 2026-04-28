@@ -8,7 +8,7 @@ teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
-status: stub
+status: active
 last_reviewed: 2026-04-28
 tags: [service, "service/kaleidoscope", "status/active"]
 ---
@@ -23,7 +23,7 @@ Insurance document intelligence platform. Parses policy documents (PDFs, JPEGs),
 - **v2** — Anthropic Claude single-shot extraction with a richer 40+ Pydantic-model schema. SHA-256 content-hash caching in MongoDB (`v2Submissions`) makes repeat uploads free. **Source-aware model routing** picks Haiku/Sonnet/Opus based on the `X-Request-Source` header (see Architecture). Every request is **audit-logged** to `v2_audit_logs` (request_id, user, source, model, file count, cache hit, tokens, latency).
 - **v2 coverage gap analysis** (`POST /api/v2/docuparser/coverage_analysis`) — produces a unified `findings[]` output (id, category, severity, coverage_area, current/required/recommended values, trigger, recommendation, applies_to) plus a `CoverageHealthScoreService` 0–100 score and a 2–3 sentence LLM narrative summary. Severity and finding IDs are deterministic via `SEVERITY_MAP`; the LLM writes only the narrative. Supported policy types: `personal_auto`, `personal_home`. Uses external connectors for earthquake / FEMA flood / wildfire (incl. Oregon-specific) risk overlays.
 
-Supported v2 document types: ACORD 25 COI, ACORD 125 / 140 commercial, HO-3/HO-5/DP-3 dec pages, personal auto dec, cancellation notices, quote documents. LOBs use the exact Salesforce `VRNA__Policy_Type__c` picklist values across departments Personal / Commercial / Trucking / Benefits — same vocabulary as [[services/aria]] and [[services/salesforce-renegadevrna]].
+Supported v2 document types: ACORD 25 COI, ACORD 125 / 140 commercial, HO-3/HO-5/DP-3 dec pages, personal auto dec, cancellation notices, quote documents. LOBs use the exact Salesforce `VRNA__Policy_Type__c` picklist values across departments Personal / Commercial / Trucking / Benefits — same vocabulary as [[services/aria]] and [[services/salesforce]].
 
 ## Architecture
 
@@ -40,7 +40,7 @@ Supported v2 document types: ACORD 25 COI, ACORD 125 / 140 commercial, HO-3/HO-5
 ## Dependencies
 
 - **Upstream** (we call): Azure Document Intelligence (v1), OpenAI GPT-4o (v1), Anthropic Claude (v2 — Sonnet 4 default, Haiku 4.5 for `ui_upload`, Opus on demand), FEMA flood / earthquake / wildfire (incl. Oregon) risk APIs (gap analysis), Mapbox (token used somewhere — verify scope)
-- **Downstream**: TBD — likely [[services/aria]] or [[services/salesforce-renegadevrna]] consumers
+- **Downstream**: TBD — likely [[services/aria]] or [[services/salesforce]] consumers
 - **Datastores**: MongoDB (`kaleidoscope` DB) — collections: `v2Submissions` (extraction cache), `v2_audit_logs` (per-request audit trail, name from `AUDIT_LOG_COLLECTION` env)
 - **External**: Azure, OpenAI, Anthropic, Mapbox, FEMA, USGS / wildfire risk providers
 
@@ -91,4 +91,4 @@ Health: `http://localhost:8002/kaleidoscope/health`. Swagger: `/kaleidoscope/doc
 ## Related
 
 - [[services/aria]] — shares VRNA `Policy_Type` vocabulary
-- [[services/salesforce-renegadevrna]] — possible source of policy documents
+- [[services/salesforce]] — possible source of policy documents

@@ -1,33 +1,38 @@
 ---
 name: project-phoenix
 owner: renegade-system
-tier: TBD
-repo: https://github.com/renegade-org/project-phoenix
+tier: 2
+repo: https://github.com/Renegade-System/project-phoenix
 oncall: ""
 teams_channel: ""
 dashboards: []
 runbooks: []
-language: TBD
-status: stub
+language: java
+status: active
 last_reviewed: 2026-04-28
-tags: [service, "service/project-phoenix", "status/stub", "lifecycle/greenfield"]
+tags: [service, "service/project-phoenix", "status/active", "stack/java-spring"]
 ---
 
 # project-phoenix
 
-> **Stub** — greenfield repo. As of 2026-04-28 the only files are `CLAUDE.md` and a `README.md` that's still the default Azure DevOps placeholder ("TODO: Give a short introduction of your project."). No source code committed. Document scope, ownership, and stack here BEFORE code lands — capture the "why this exists" while it's still cheap.
+> **Reclassified active** (was `stub`). Java/Spring service in the `Renegade-System` GitHub org, distinct from the `renegade-org/phoenix` QaaS repo. Scope: ACORD form validation and the Aegis auth migration. Confirmed not archived as part of docs-refresh-2026-04 Phase 3.
 
-The `CLAUDE.md` already establishes the rule: **don't introduce code without an ADR for the stack choice**, don't merge without tests, don't commit secrets. Once a stack is chosen, replace the file with the standard CLAUDE.md template for that stack.
+## Branch state (2026-04-28)
 
-## Open questions
+- `main` — last commit **2021-04**, stale.
+- `develop` — active through **2026-03**.
+- `master` — active through **2026-03**.
+- `release/5.0.0` — active line for the Aegis auth migration cut.
 
-- What is this project for? (one paragraph; "Phoenix" naming convention suggests a rebuild of an existing service — confirm)
-- Owner / primary maintainer / sponsor
-- Stack choice (will need an ADR before code lands)
-- Target launch date / phase
-- Whether this is the rewrite of one of the legacy "Sage" services (precis? cosmos? prism?) or net-new
-- Relationship — if any — to the `phoenixDB` referenced in [[services/prism-next]] (which has a `phoenix_service_url` config var pointing to `http://localhost:9088`)
+`origin/HEAD` currently points at the stale `main`, which is misleading: a fresh clone lands on a 2021 snapshot while real work lives on `develop` / `master` / `release/5.0.0`.
+
+## Follow-up (recommended)
+
+- Repoint `origin/HEAD` to `develop` (or whichever is the canonical line — owner to confirm), **or** formally retire `main` (delete or rename to `legacy/main`).
+- Reconcile the `develop` vs `master` split — pick one as the trunk; the dual-trunk shape is a footgun for new contributors and CI.
+- Once trunk is settled, revisit this note with a real `## What it does` / `## Architecture` section — current note is an archive marker, not a service doc.
 
 ## Related
 
-- [[services/prism-next]] — references a `phoenixDB` and a Phoenix reference-data service URL; possible same project, possible name collision
+- [[services/phoenix]] — different repo (`renegade-org/phoenix`), the QaaS question-serving engine. Name collision; keep them separate in the vault.
+- [[services/aegis]] — target of the in-flight auth migration on `release/5.0.0`.

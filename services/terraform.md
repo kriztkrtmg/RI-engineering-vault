@@ -8,105 +8,107 @@ teams_channel: ""
 dashboards: []
 runbooks: []
 language: hcl
-status: stub
+status: active
 last_reviewed: 2026-04-28
-tags: [service, "service/terraform", "status/stub"]
+tags: [service, "service/terraform", "status/active"]
 ---
 
 # terraform
 
 ## What it does
 
-Centralized Terraform modules and per-service environment configurations for all Renegade microservices on AWS ECS Fargate. Reusable, service-agnostic modules live in `modules/`; each service has staging + production folders under `services/<name>/` referencing those modules.
+Centralized Terraform modules and per-service environment configurations for all Renegade Insurance microservices on AWS ECS Fargate. Reusable, service-agnostic modules live in `modules/`; each service has staging + production folders under `services/<name>/` referencing those modules.
+
+## Stack
+
+- **Terraform**: >= 1.5
+- **AWS provider**: hashicorp/aws ~> 5.0 (locked at 5.100.0 in all `.terraform.lock.hcl` files)
+- **State backend**: S3 (versioned, KMS-encrypted) with native `use_lockfile = true` — no DynamoDB lock table
+- **Region**: us-east-1 / account `108362741642`
 
 ## Architecture
 
 - **Layout**:
   - `modules/` — `ecs-fargate` (task + service + autoscaling), `alb-target` (target group + listener rule), `ecr` (repo + lifecycle policy), `security-groups` (ECS task SG)
-  - `services/<name>/{staging,production}/` — each with `main.tf` + `terraform.tfvars`. Currently checked in: `athena`, `oracle`
-  - `bootstrap/` — one-time per AWS account: S3 state bucket (versioned, KMS-encrypted), GitHub Actions OIDC IAM role (shared across listed repos), IAM policies for ECR push / ECS deploy / ELB describe
-  - `scripts/` — `tf.sh` (credential injection wrapper, safe `destroy`/`rollback`), `discover-aws.sh` (auto-generates tfvars from real AWS resources), `setup-github-oidc.sh`, `setup-ssm-secrets.sh`
-- **Shared infra** (managed outside this repo, referenced by tfvars): VPC + subnets, ECS cluster (`staging-api-hn`), ALB + listener, ElastiCache Redis, DocumentDB/MongoDB, Auth0 tenant
-- **ALB listener priorities** (must be unique per service): Analytics 4, Petal 5, CRM 6, Athena 8, Oracle 8 (verify before adding new services with `aws elbv2 describe-rules`)
-- **Subnet/AZ alignment**: ECS tasks must be placed in subnets whose AZ is enabled on the ALB — service configs filter subnets via `data "aws_lb"` + `data "aws_subnet"` blocks (copy from athena's `main.tf`)
-- **SSM convention**: `/<service-name>-<environment>/<parameter-name>` — task execution role auto-grants `ssm:GetParameter` scoped to `/<service>-<env>/*`
+  - `services/<name>/{staging,production}/` — each with `main.tf` + `terraform.tfvars`. Checked in: `athena`, `oracle`
+  - `bootstrap/` — one-time per AWS account: S3 state bucket, GitHub Actions OIDC IAM role, IAM policies for ECR push / ECS deploy / ELB describe
+  - `scripts/` — `tf.sh`, `discover-aws.sh`, `setup-github-oidc.sh`, `setup-ssm-secrets.sh`, `diagnose-alb.sh` (see flags below)
+- **Shared infra** (referenced by tfvars, not managed here): VPC + subnets, ECS cluster (`staging-api-hn`), ALB + listener, ElastiCache Redis, DocumentDB/MongoDB, Auth0 tenant
+- **ALB listener priorities** (must be unique per listener): Analytics 4, Petal 5, CRM 6, Athena 8, Oracle 8
+- **Subnet/AZ alignment**: ECS tasks must land in subnets whose AZ matches the ALB; copy the `data "aws_lb"` + `data "aws_subnet"` + `locals { ecs_subnet_ids }` block from `services/athena/staging/main.tf`
+- **SSM convention**: `/<service>-<env>/<param>` — task execution role auto-grants `ssm:GetParameter` scoped to that prefix
 
 ## Dependencies
 
-- **Upstream**: AWS account `108362741642` (us-east-1), GitHub Actions OIDC, AWS SSO sessions for local apply
+- **Upstream**: AWS account `108362741642`, GitHub Actions OIDC, AWS SSO for local apply
 - **Downstream**: every Renegade service deployed via Fargate (see Related)
-- **Datastores**: S3 (`bootstrap/`-managed bucket for `.tfstate`); state locking via S3+DynamoDB (verify lock table)
-- **External**: AWS, GitHub Actions, ACM (for HTTPS listener certs)
+- **Datastores**: S3 state buckets (see Naming flag below)
+- **External**: AWS, GitHub Actions, ACM (HTTPS certs)
 
 ## Operational
 
-- **Deploy a service**:
-  ```bash
-  cd services/<service>/<env>
-  ../../../scripts/tf.sh init
-  ../../../scripts/tf.sh plan
-  ../../../scripts/tf.sh apply
-  ```
-  `tf.sh` exports temp credentials from `aws configure export-credentials` and gates `destroy`/`rollback` with confirmation prompts (extra gate for production).
-- **Force a new ECS deployment** after image push: `aws ecs update-service --cluster staging-api-hn --service <svc>-staging-service --force-new-deployment`
-- **Provider versions**: pinned via `.terraform.lock.hcl` (committed)
-- **Scaling/SLOs**: N/A (infra repo)
-- **Known issues**: TBD
+```bash
+cd services/<service>/<env>
+../../../scripts/tf.sh init
+../../../scripts/tf.sh plan
+../../../scripts/tf.sh apply
+```
+
+`tf.sh` injects temp credentials from `aws configure export-credentials` and gates `destroy`/`rollback` with confirmation prompts (extra gate for production).
+
+Force a new ECS deployment after image push:
+```bash
+aws ecs update-service --cluster staging-api-hn --service <svc>-staging-service --force-new-deployment
+```
 
 ## Security
 
-- **Auth model**: GitHub Actions OIDC role (no long-lived AWS keys in CI); local apply via AWS SSO (`aws sso login`)
-- **State**: S3 backend, KMS-encrypted, versioned. Never commit `.tfstate` or `.tfvars` containing secrets
-- **Secrets approach**: SSM Parameter Store SecureString (KMS-encrypted) — never embedded in code, Docker images, or Terraform state. Wired via `ssm_secrets` list in tfvars; `setup-ssm-secrets.sh` bootstraps from `.env` files
+- **Auth model**: GitHub Actions OIDC role (no long-lived AWS keys in CI); local apply via `aws sso login`
+- **State**: S3 backend, KMS-encrypted, versioned, `use_lockfile = true`. Never commit `.tfstate` or secret-containing `.tfvars`
+- **Secrets**: SSM Parameter Store SecureString (KMS); wired via `ssm_secrets` list in tfvars
 
 ## Local development
 
 ```bash
-# First time setup
 aws sso login
 cd bootstrap && terraform init && terraform apply \
   -var="aws_account_id=108362741642" \
-  -var="github_org=renegade-org" \
-  -var="github_repos=[\"athena\",\"terraform\",\"<your-repo>\"]"
+  -var='github_repo_list=[{"org":"renegade-org","repo":"athena"},{"org":"renegade-org","repo":"terraform"}]'
 
-# Add a new service (per README, condensed)
-mkdir -p services/<service>/staging services/<service>/production
-# Copy main.tf + tfvars from athena, change name_prefix, ECR repo, ALB priority, env vars, etc.
-# Set up SSM secrets:
+# Add a new service
+mkdir -p services/<service>/{staging,production}
+# Copy main.tf + tfvars from athena; change name_prefix, ECR repo, ALB priority, env vars
 ./scripts/setup-ssm-secrets.sh --env staging --from-env .env
-# Deploy:
-cd services/<service>/staging
-../../../scripts/tf.sh init && ../../../scripts/tf.sh plan && ../../../scripts/tf.sh apply
-
-# Auto-discover AWS infra and generate tfvars
-./scripts/discover-aws.sh --profile <profile> --region us-east-1
+cd services/<service>/staging && ../../../scripts/tf.sh init && ../../../scripts/tf.sh plan && ../../../scripts/tf.sh apply
 ```
 
-## Recent incidents
+## Velocity
 
-(none yet)
+~4 commits in the past 6 months. Low, but expected for an IaC repo that changes only when new services onboard or shared infra changes.
 
-## Open questions
+## Open questions / flags
 
-- Owner / primary maintainer
-- State-lock backend — S3 versioning is in place; confirm DynamoDB lock table
-- Multi-account / multi-env strategy beyond `staging-api-hn` cluster
-- CI apply pipeline (currently README documents local `tf.sh` workflow + GitHub OIDC role — confirm whether `terraform apply` also runs from CI on merge)
-- Approval gates for production applies
-- Onboarded service list — repo currently has only `athena/` and `oracle/` checked in; everything else listed in Related still needs a config
+- **ALB priority collision**: both `athena` and `oracle` are configured at priority 8 — one of these is likely a documentation error. Verify with `aws elbv2 describe-rules --listener-arn <arn>` before any new service onboards.
+- **State bucket naming inconsistency**: `bootstrap/` creates `renegade-tfstate-<account-id>`, but service backends use `<service>-tfstate-<account-id>` (e.g., `athena-tfstate-108362741642`). Needs a documented convention; onboarding docs currently say to copy from athena.
+- **`scripts/diagnose-alb.sh`**: present in the repo, not documented anywhere — needs a README entry or removal.
+- **`copy` variants in `scripts/`**: `tf copy.sh`, `discover-aws copy.sh`, `setup-ssm-secrets copy.sh`, `README copy.md` are stale duplicates — should be deleted.
+- Owner / primary maintainer not identified
+- CI apply pipeline not confirmed (README documents local `tf.sh` only)
+- Approval gates for production applies not defined
 
 ## Related
 
-Repo currently houses Terraform configs for these services (everything else in this list is targeted but not yet onboarded — confirm and add):
+Repo currently houses Terraform configs for (everything else is targeted but not yet checked in):
 
 - [[services/athena]] (checked in)
 - [[services/oracle]] (checked in)
+- [[services/agency-next]]
+- [[services/prism-next]]
 - [[services/agencyheight-platform]]
 - [[services/cosmos]]
 - [[services/precis]]
 - [[services/sage-precis]]
 - [[services/prism]]
-- [[services/prism-next]]
 - [[services/aria]]
 - [[services/kaleidoscope]]
 - [[services/renegade-synergy]]

@@ -8,9 +8,9 @@ teams_channel: ""
 dashboards: []
 runbooks: []
 language: python
-status: stub
+status: active
 last_reviewed: 2026-04-28
-tags: [service, "service/prism-next", "status/stub", "lifecycle/active"]
+tags: [service, "service/prism-next", "status/active", "lifecycle/active"]
 ---
 
 # prism-next
@@ -21,7 +21,7 @@ LLM-augmented insurance quote orchestration engine. Greenfield Python/FastAPI re
 
 ## Architecture
 
-- **Stack**: Python, FastAPI (port `9099`), Motor (async MongoDB — dual database), Redis (aioredis), Anthropic Claude, OpenTelemetry + Jaeger, Prometheus, Helm + Docker
+- **Stack**: Python 3.12, FastAPI (port `9099`), Motor (async MongoDB — dual database), Redis (aioredis), litellm + instructor (LLM), structlog, OpenTelemetry + Jaeger, Prometheus, Helm + Docker
 - **Pipeline orchestrator** groups carriers by integration type (`EZLYNX`, `DIRECT`, `ACORD`) and runs them in parallel using `asyncio.TaskGroup`
 - **Carrier clients** (`Neptune`/Flood, `EzLynx`/Progressive — Safeco is XSD-supported but not yet configured, `Hippo`/HOME-ACORD, `Branch`/HOME+AUTO-GraphQL, `Clearcover`/AUTO) implement `transform_request()` / `submit()` / `normalize_response()`. Mappers are either declarative-generated or native inline
 - **LLM mapper generator** (`tools/generate_mapper.py`) creates deterministic Python mappers from carrier schemas at build time. **Runtime LLM enricher** uses `claude-haiku-4-20250414` with aggressive Redis caching to handle edge cases (occupation codes, address normalization)
@@ -45,7 +45,7 @@ LLM-augmented insurance quote orchestration engine. Greenfield Python/FastAPI re
 
 ## Operational
 
-- **Deploy**: Helm-only — chart lives in `helm/` (`Chart.yaml`, `values.yaml`, `templates/`). Run `helm upgrade --install prism-next helm/ -f helm/values.yaml --namespace prod-prism-next`. No Terraform/ECS path. Migrations run automatically on every app startup (idempotent, tracked in `ratingDB._migrations`)
+- **Deploy**: Two paths — (1) **Helm** (Kubernetes): `helm upgrade --install prism-next helm/ -f helm/values.yaml --namespace prod-prism-next`; (2) **Terraform** (ECS on shared ALB, path-prefix `/prism-next/*`): `cd infra/terraform && terraform apply -var-file=environments/production.tfvars`. CI/CD via `.github/workflows/deploy-main.yml` (prod) and `deploy-nonprod.yml`. Migrations run automatically on every app startup (idempotent, tracked in `ratingDB._migrations`)
 - **Tooling**: `make carrier-health` (`tools/carrier_health_check.py`) probes upstream carrier connectivity; `make generate-mapper` / `make validate-mapper` for the LLM mapper toolchain; `make metrics` curls `/metrics`
 - **Scaling/SLOs**: TBD
 - **Known issues**: TBD
@@ -89,11 +89,11 @@ API: `http://localhost:9099`. Swagger: `/docs`.
 
 - Owner / primary maintainer
 - Oncall, Teams channel, production dashboards (Jaeger trace views, Prometheus boards)
-- Sunset date for [[services/prism]] and parity criteria for cutover. Carrier set in prism-next today: Branch, Clearcover, Hippo, Neptune, Progressive (Safeco XSD-ready, not configured)
+- Full carrier parity with [[services/prism]] is TBD — boundary between the two services and any cutover plan must be confirmed with the team. Carrier set in prism-next today: Branch, Clearcover, Hippo, Neptune, Progressive (Safeco XSD-ready, not configured)
 - SLOs (latency, availability, accuracy, success-rate per carrier)
 - LLM model version pinning policy (currently sonnet-4 + haiku-4 per `config.py`)
 
 ## Related
 
-- [[services/prism]] — predecessor (in cutover)
-- [[services/terraform]] — deployment (potential future home)
+- [[services/prism]] — coexisting predecessor; both services are active. prism-next provides a drop-in legacy compatibility layer (`X-Api-Format: legacy`), but the service boundary and any cutover plan are **TBD pending team confirmation** — do not treat prism as deprecated until that is resolved
+- [[services/terraform]] — deployment

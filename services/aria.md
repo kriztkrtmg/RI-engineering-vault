@@ -7,17 +7,17 @@ oncall: ""
 teams_channel: ""
 dashboards: []
 runbooks: []
-language: python
-status: stub
+language: go, python
+status: active
 last_reviewed: 2026-04-28
-tags: [service, "service/aria", "status/stub"]
+tags: [service, "service/aria", "status/active"]
 ---
 
 # aria
 
 ## What it does
 
-Insurance Analytics & Quote Estimation Platform for Renegade. Three surfaces over the same Salesforce policy corpus (~413K policies synced, ~48K active per the Radar dashboard filter):
+Insurance Analytics & Quote Estimation Platform for Renegade. Three surfaces over the same Salesforce policy corpus (60K+ policies synced from Salesforce VRNA namespace, ~48K active per the Radar dashboard filter). 109 commits in 6 months.
 
 1. **RAG quote chatbot** — collects 3–5 inputs conversationally, retrieves similar historical policies via pgvector, returns Low/Mid/High premium ranges with a confidence score in under 3 seconds.
 2. **Analytics platform** — 9 pre-built reports, branch/agency/LOB filtering, NL → SQL queries, Claude-narrated results.
@@ -45,7 +45,7 @@ Four services + UI (Docker Compose locally, ECS Fargate in prod):
 
 ## Dependencies
 
-- **Upstream** (we call): [[services/salesforce-renegadevrna]] (VRNA-namespaced policy/opportunity data via SOQL — single source of truth for field names is `services/embedding-pipeline/field_mapping.py`), Anthropic Claude API (dev) / AWS Bedrock (prod), OpenAI embeddings (dev) / self-hosted Nomic (prod), optional [[services/athena]] (Fenris property enrichment + cross-sell)
+- **Upstream** (we call): [[services/salesforce]] (VRNA-namespaced policy/opportunity data via SOQL — single source of truth for field names is `services/embedding-pipeline/field_mapping.py`), Anthropic Claude API (dev) / AWS Bedrock (prod), OpenAI embeddings (dev) / self-hosted Nomic (prod), optional [[services/athena]] (Fenris property enrichment + cross-sell)
 - **Downstream**: chat UI users, Claude Desktop (via MCP), and any internal analytics caller hitting `/aria/analytics/*`
 - **Datastores**: PostgreSQL 17 (RDS in prod), Redis 7 (sessions, 30-min TTL; ElastiCache in prod)
 - **External**: Salesforce Platform Events (`ARIA_Policy_Change__e`), EventBridge Scheduler (hourly pipeline)
@@ -113,8 +113,9 @@ Detailed docs: `docs/resources/{architecture,database-schema,pipeline-operations
 
 ## Related
 
-- [[services/salesforce-renegadevrna]] — upstream policy data source (VRNA namespace)
-- [[services/athena]] — optional property enrichment + cross-sell
+- [[services/salesforce]] — upstream policy data source (VRNA namespace); 60K+ policies, SOQL via VRNA__ namespace
+- [[services/athena]] — optional property enrichment; Fenris prefill + async cross-sell premium after estimate
+- [[services/agency-next]] — primary UI surface consuming ARIA analytics API and quote chatbot
 - [[services/kaleidoscope]] — sibling document-intelligence platform (shares VRNA policy-type vocabulary)
 - [[services/terraform]] — deployment
 - [[services/qa-automation]]
