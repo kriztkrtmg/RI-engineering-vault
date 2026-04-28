@@ -12,7 +12,7 @@ Target: complete in your first week. Print it, check items off, push back if any
 ## Day 1 — Setup (30 min)
 
 - [ ] Install [Obsidian](https://obsidian.md) (free, all platforms)
-- [ ] Clone the vault: `git clone git@github.com:renegade/engineering-vault.git ~/vaults/renegade`
+- [ ] Clone the vault: `git clone git@github.com:renegade-org/engineering-vault.git ~/vaults/renegade`
 - [ ] Open vault in Obsidian: `File → Open vault → ~/vaults/renegade`
 - [ ] Trust the vault when prompted (enables community plugins)
 - [ ] Settings → Community plugins → Browse → install:
@@ -43,14 +43,15 @@ Target: complete in your first week. Print it, check items off, push back if any
 - [ ] Open one repo you'll work in
 - [ ] Confirm its `CLAUDE.md` references vault paths (e.g., `~/vaults/renegade/services/<service>.md`)
 - [ ] If it doesn't, add a section — see [[onboarding/claude-code-integration]]
-- [ ] Install the Renegade Claude Code plugin (gives you `/renegade:vault-sync`, the 13 standard agents, and future skills). Two steps — register the marketplace, then install the plugin:
+- [ ] Install the Renegade Claude Code plugin (gives you `/renegade:vault-sync`, automatic vault-first lookups via `vault-lookup`, and the 13 standard agents). Two steps — register the marketplace, then install the plugin:
   ```bash
   claude plugin marketplace add renegade-org/renegade-claude-plugin
   claude plugin install renegade@renegade-org
   ```
-  Requires a GitHub PAT with `read:repo` on `renegade-org` (or run `gh auth login` first).
+  Requires a GitHub PAT with `read:repo` on `renegade-org` (or run `gh auth login` first). To pull plugin updates later: `claude plugin marketplace update renegade-org && claude plugin update renegade`.
 - [ ] **Update your `~/.claude/CLAUDE.md`** with the agent table from the [plugin README's "After install" section](https://github.com/renegade-org/renegade-claude-plugin#after-install--update-your-global-claudemd) — this tells Claude to prefer `renegade:<agent>` over same-named agents from other plugins (e.g., `feature-dev:code-reviewer`).
 - [ ] Run a Claude Code session, confirm it can read the vault
+- [ ] Ask Claude a project question (e.g. "what does this service do?") — `vault-lookup` should auto-trigger and consult the vault note before grepping the repo
 - [ ] Run `/renegade:vault-sync` in your repo — sanity-checks that your repo's vault note matches reality
 
 ## Day 5 — First contribution

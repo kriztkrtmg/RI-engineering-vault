@@ -1,9 +1,12 @@
 ---
 title: Vault Rollout Plan
-status: draft
+status: in-progress
 owner: eng-leadership
 created: 2026-04-27
+last_reviewed: 2026-04-28
 ---
+
+> **Status update (2026-04-28)**: catalog blitz done ahead of schedule via the `docs-refresh-2026-04` rollout (see [[00-rollout/docs-refresh-2026-04]]). All 39 active and inactive services across `renegade-org`, `Renegade-System`, and `agency-height` now have notes (21 created, 18 stub-reconciliations). Wider engineering team onboarding kicks off 2026-04-29.
 
 # Renegade Engineering Vault — Rollout Plan
 
@@ -19,11 +22,11 @@ Make Obsidian the single, shared source of truth for Renegade engineering knowle
 
 ## Success metrics (90 days)
 
-- 100% of active services have a `services/<name>.md` note with owner, repo, oncall, dashboards
-- 100% of incidents in last quarter have a postmortem in `incidents/`
-- Every new ADR is PR'd to the vault — zero new ADRs in Confluence
-- Every repo's `CLAUDE.md` references at least one vault path
-- Weekly active editors >= 80% of engineering org
+- [x] 100% of active services have a `services/<name>.md` note with owner, repo, language, status (oncall + dashboards still TBD per service)
+- [x] Every renegade-org repo's `CLAUDE.md` references at least one vault path (post `docs-refresh-2026-04`)
+- [ ] 100% of incidents in last quarter have a postmortem in `incidents/`
+- [ ] Every new ADR is PR'd to the vault — zero new ADRs in Confluence
+- [ ] Weekly active editors >= 80% of engineering org
 
 ## Phased rollout (8 weeks)
 
@@ -49,15 +52,16 @@ Make Obsidian the single, shared source of truth for Renegade engineering knowle
 - Leave a one-line redirect on the old Confluence page pointing to the vault
 - Stale/dead Confluence pages: archive, don't migrate
 
-### Week 7 — All-hands rollout
+### Week 7 — All-hands rollout (target: 2026-04-29)
 - 30-minute training session: vault tour, how to write an ADR, how to link
 - Each team commits to a "first week" contribution per engineer
-- Claude Code integration demo
+- Claude Code integration demo (`/renegade:vault-sync`, automatic `vault-lookup`)
 
 ### Week 8 — Retrospective
 - What's working, what's not
 - Decide what stays in Confluence vs. moves
 - Set ongoing maintenance cadence (per-team vault steward)
+- Resolve the open items from `docs-refresh-2026-04` security findings (credential rotation tickets)
 
 ## Roles
 

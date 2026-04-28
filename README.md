@@ -18,6 +18,15 @@ The full reasoning is in [[adrs/adr-001-adopt-obsidian-vault]].
 
 ---
 
+## Current state (2026-04-28)
+
+- **39 service notes** live under `services/` — every active and inactive Renegade service across the `renegade-org`, `Renegade-System`, and `agency-height` orgs is catalogued. See [[services/_index]] for the live Dataview.
+- **`vault-lookup` (auto)** + **`/renegade:vault-sync`** (explicit) are both shipping in [renegade-claude-plugin](https://github.com/renegade-org/renegade-claude-plugin). Project questions like "what does X do?" auto-consult the vault first; `vault-sync` updates a note from the live repo on demand.
+- **Wider engineering rollout begins 2026-04-29.** If you're reading this on day-1 of onboarding, follow [[00-rollout/onboarding-checklist]].
+- Outstanding work (open in [[00-rollout/docs-refresh-2026-04]]): credential-rotation tickets surfaced during the catalog blitz, and the `vault-sync` Phase-3 vault-PR batch.
+
+---
+
 ## Prerequisites
 
 Before you can use the vault, you need:
@@ -48,10 +57,15 @@ The full step-by-step is in [[00-rollout/onboarding-checklist]]. The 30-second v
    - Templater (consistent ADR/service/runbook templates)
    - Obsidian Git (auto-pull every 10 min; auto-push **off** — push explicitly)
    - Excalidraw (architecture diagrams)
-4. **Install the Renegade Claude Code plugin** (gives `/renegade:vault-sync` + 13 standard agents):
+4. **Install the Renegade Claude Code plugin** (gives `/renegade:vault-sync`, automatic `vault-lookup`, and 13 standard agents):
    ```bash
    claude plugin marketplace add renegade-org/renegade-claude-plugin
    claude plugin install renegade@renegade-org
+   ```
+   To pull plugin updates later:
+   ```bash
+   claude plugin marketplace update renegade-org
+   claude plugin update renegade
    ```
 5. **Update your `~/.claude/CLAUDE.md`** with the agent table from the [plugin README's "After install" section](https://github.com/renegade-org/renegade-claude-plugin#after-install--update-your-global-claudemd) so Claude prefers `renegade:<agent>` over same-named agents from other plugins.
 6. **Read the rollout plan** in [[00-rollout/rollout-plan]] and your team's section in [[00-rollout/team-todos]].
