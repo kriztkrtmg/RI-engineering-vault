@@ -65,7 +65,7 @@ The full step-by-step is in [[00-rollout/onboarding-checklist]]. The 30-second v
    To pull plugin updates later:
    ```bash
    claude plugin marketplace update renegade-org
-   claude plugin update renegade
+   claude plugin update renegade@renegade-org
    ```
 5. **Update your `~/.claude/CLAUDE.md`** with the agent table from the [plugin README's "After install" section](https://github.com/renegade-org/renegade-claude-plugin#after-install--update-your-global-claudemd) so Claude prefers `renegade:<agent>` over same-named agents from other plugins.
 6. **Read the rollout plan** in [[00-rollout/rollout-plan]] and your team's section in [[00-rollout/team-todos]].

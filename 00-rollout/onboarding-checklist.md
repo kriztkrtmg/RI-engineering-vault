@@ -48,7 +48,7 @@ Target: complete in your first week. Print it, check items off, push back if any
   claude plugin marketplace add renegade-org/renegade-claude-plugin
   claude plugin install renegade@renegade-org
   ```
-  Requires a GitHub PAT with `read:repo` on `renegade-org` (or run `gh auth login` first). To pull plugin updates later: `claude plugin marketplace update renegade-org && claude plugin update renegade`.
+  Requires a GitHub PAT with `read:repo` on `renegade-org` (or run `gh auth login` first). To pull plugin updates later: `claude plugin marketplace update renegade-org && claude plugin update renegade@renegade-org`.
 - [ ] **Update your `~/.claude/CLAUDE.md`** with the agent table from the [plugin README's "After install" section](https://github.com/renegade-org/renegade-claude-plugin#after-install--update-your-global-claudemd) — this tells Claude to prefer `renegade:<agent>` over same-named agents from other plugins (e.g., `feature-dev:code-reviewer`).
 - [ ] Run a Claude Code session, confirm it can read the vault
 - [ ] Ask Claude a project question (e.g. "what does this service do?") — `vault-lookup` should auto-trigger and consult the vault note before grepping the repo
