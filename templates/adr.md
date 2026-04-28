@@ -29,6 +29,6 @@ What becomes easier? What becomes harder? What follow-up work does this create? 
 
 ## References
 
-- Linked services: [[services/<name>]]
-- Related ADRs: [[adrs/adr-<NNN>]]
+- Linked services: services/your-service (replace with `[[services/your-service]]` once filled in)
+- Related ADRs: adrs/adr-NNN-short-title
 - External: links, RFCs, vendor docs

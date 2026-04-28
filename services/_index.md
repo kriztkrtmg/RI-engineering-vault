@@ -7,18 +7,31 @@ tags: [index]
 
 Auto-generated from service-note frontmatter. Every Renegade service gets one note in this folder.
 
-## All services (Dataview)
+## All services
 
 ```dataview
 TABLE
   owner AS "Team",
   tier AS "Tier",
   language AS "Lang",
-  oncall AS "Oncall",
+  status AS "Status",
   last_reviewed AS "Reviewed"
 FROM "services"
 WHERE name
 SORT tier ASC, name ASC
+```
+
+## Stubs needing ownership
+
+Service notes still flagged `status: stub` — owning team should claim and fill in. Source-of-truth for the service-catalog blitz in [[00-rollout/team-todos]].
+
+```dataview
+TABLE
+  language AS "Lang",
+  repo AS "Repo"
+FROM "services"
+WHERE status = "stub"
+SORT name ASC
 ```
 
 ## Tier 1 (critical)

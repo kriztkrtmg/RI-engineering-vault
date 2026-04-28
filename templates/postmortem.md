@@ -3,8 +3,7 @@ title: <YYYY-MM-DD> <short summary>
 date: <% tp.date.now("YYYY-MM-DD") %>
 severity: sev2  # sev1 | sev2 | sev3
 duration_min: 
-services: 
-  - "[[services/<name>]]"
+services: []  # e.g., ["[[services/affected-service]]"]
 authors: 
 status: draft  # draft | reviewed | published
 tags: [incident, "severity/sev2"]

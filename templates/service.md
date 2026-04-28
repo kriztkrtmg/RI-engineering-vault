@@ -2,13 +2,11 @@
 name: <service-name>
 owner: <team>
 tier: 2  # 1 = critical, 2 = important, 3 = best-effort
-repo: https://github.com/renegade/<repo>
+repo: https://github.com/renegade-org/<repo>
 oncall: <pagerduty-rotation>
 slack_channel: "#<channel>"
-dashboards:
-  - <url>
-runbooks:
-  - "[[runbooks/<name>]]"
+dashboards: []  # e.g., ["https://grafana.../d/abc"]
+runbooks: []    # e.g., ["[[runbooks/your-runbook]]"]
 language: <java|go|python|typescript|apex>
 last_reviewed: <% tp.date.now("YYYY-MM-DD") %>
 tags: [service, "service/<name>"]
@@ -26,8 +24,8 @@ Inputs → core responsibilities → outputs. Link diagrams in `excalidraw/`.
 
 ## Dependencies
 
-- **Upstream** (we call these): [[services/<name>]]
-- **Downstream** (these call us): [[services/<name>]]
+- **Upstream** (we call these): services/upstream-name (replace with `[[services/upstream-name]]` once filled in)
+- **Downstream** (these call us): services/downstream-name
 - **Datastores**: Postgres `<db>`, Mongo `<db>`, Redis, etc.
 - **External**: third-party APIs, vendor services
 
@@ -46,4 +44,4 @@ Inputs → core responsibilities → outputs. Link diagrams in `excalidraw/`.
 
 ## Recent incidents
 
-- [[incidents/YYYY-MM-DD-<short>]]
+(none yet — link `[[incidents/YYYY-MM-DD-short-title]]` here as they occur)

@@ -1,6 +1,6 @@
 ---
 title: <runbook title>
-service: "[[services/<name>]]"
+service: ""  # e.g., "[[services/your-service]]"
 audience: oncall  # oncall | dev | sre
 last_tested: <% tp.date.now("YYYY-MM-DD") %>
 tags: [runbook]
@@ -33,5 +33,5 @@ If the steps above made things worse, here's how to undo.
 
 ## Related
 
-- [[services/<name>]]
-- [[incidents/<date>-<short>]]
+- services/your-service (replace with `[[services/your-service]]` once filled in)
+- incidents/YYYY-MM-DD-short-title
