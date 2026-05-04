@@ -13,8 +13,8 @@ Canonical index of all agentic lifecycle workflows for the Renegade Zero-Touch C
 
 **3-Month Target (by 2026-08-04)**: Critical workflows at ≥70% agentic transaction rate.
 
-> [!important] Two master pipelines govern all 12 workflows
-> See [[master-pipeline-overview]] before reading individual workflow specs. Sales pipeline (W-04 → W-03 → W-05 → W-06 → W-07) owns revenue acquisition. Service pipeline (W-02, W-01, W-08, W-10, W-12) owns revenue retention and expansion. W-03, W-04, W-05, W-06 are shared; W-07, W-09, W-11 are bridges.
+> [!important] Two master pipelines govern all 14 workflows
+> See [[master-pipeline-overview]] before reading individual workflow specs. Sales pipeline (W-04 → W-03 → W-05 → W-06 → W-07) owns revenue acquisition. Service pipeline (W-02, W-01, W-08, W-10, W-12, W-13 Submission, W-14 Download) owns revenue retention and expansion. W-03, W-04, W-05, W-06 are shared; W-07, W-09, W-11 are bridges.
 
 ---
 
@@ -38,56 +38,61 @@ Human touches that do **not** count against agentic %:
 
 ## 3-Month Sprint Plan
 
-### Sprint 1 (May – early June 2026) — Foundation + Renewal
+Priority order set by business on 2026-05-04. W-09 Transition is a sub-workflow of W-02 (fires automatically on remarket carrier switch) — no standalone sprint slot needed.
 
-| Priority | Workflow | Target | Dependency |
+### Sprint 1 (May – early June 2026) — Core Service Foundation
+
+| Business Priority | Workflow | Target | Dependency |
 |---|---|---|---|
-| 🔴 CRITICAL | [[w-02-renewal-workflow\|W-02 Renewal Workflow]] | ≥70% agentic | SOW-2 in progress |
-| 🔴 CRITICAL | [[w-01-carrier-non-renewal-workflow|W-01 Carrier Non-Renewal]] | 100% (complete) | SOW-1 done |
-| 🔴 CRITICAL | [[w-04-intake-workflow\|W-04 Intake Workflow]] | ≥70% agentic | BRD needed → SOW |
+| #1 🔴 CRITICAL | [[w-02-renewal-workflow\|W-02 Renewal Workflow]] + [[w-01-carrier-non-renewal-workflow\|W-01 sub]] | ≥70% agentic | SOW-2 in progress |
+| #2 🔴 CRITICAL | [[w-04-intake-workflow\|W-04 Intake Workflow]] | ≥70% agentic | BRD needed → SOW |
+| #3 🔴 CRITICAL | [[w-08-endorsement-workflow\|W-08 Endorsement Workflow]] | ≥70% agentic | Compliance rules spec |
 
-### Sprint 2 (June – early July 2026) — New Business Pipeline
+### Sprint 2 (June – early July 2026) — Expansion + Sales Pipeline
 
-| Priority | Workflow | Target | Dependency |
+| Business Priority | Workflow | Target | Dependency |
 |---|---|---|---|
-| 🔴 CRITICAL | [[w-03-quoting-workflow\|W-03 Quoting Workflow]] | ≥70% agentic | W-04 must be live |
-| 🟠 HIGH | [[w-05-proposal-workflow\|W-05 Proposal Workflow]] | ≥70% agentic | W-03 must be live |
-| 🟠 HIGH | [[w-06-bind-payment-workflow\|W-06 Bind + Payment Workflow]] | ≥70% agentic | W-05 must be live |
+| #4 🟠 HIGH | [[w-11-cross-sell-workflow\|W-11 Cross-sell / Winback / Nurturing]] | ≥60% agentic | W-02 + existing accounts |
+| #5 🔴 CRITICAL | [[w-03-quoting-workflow\|W-03 Quoting Workflow]] | ≥70% agentic | W-04 must be live |
+| #6 🟠 HIGH | [[w-13-submission-workflow\|W-13 Submission Workflow]] | ≥70% agentic | BRD needed → SOW |
 
-### Sprint 3 (July – early August 2026) — Service + Expansion
+### Sprint 3 (July – early August 2026) — Proposal + Download + Retention
 
-| Priority | Workflow | Target | Dependency |
+| Business Priority | Workflow | Target | Dependency |
 |---|---|---|---|
-| 🟠 HIGH | [[w-08-endorsement-workflow\|W-08 Endorsement Workflow]] | ≥70% agentic | Compliance rules spec |
-| 🟡 MEDIUM | [[w-10-retention-workflow\|W-10 Retention Workflow]] | ≥60% agentic | W-02 must be live |
-| 🟡 MEDIUM | [[w-11-cross-sell-workflow\|W-11 Cross-sell Workflow]] | ≥60% agentic | W-06 must be live |
-| 🟡 MEDIUM | [[w-09-transition-coordinator-workflow|W-09 Transition Coordinator Workflow]] | ≥60% agentic | W-03 must be live |
+| #7 🟠 HIGH | [[w-05-proposal-workflow\|W-05 Proposal Workflow]] | ≥70% agentic | W-03 must be live |
+| #8 🟡 MEDIUM | [[w-10-retention-workflow\|W-10 Retention Workflow]] | ≥60% agentic | W-02 must be live |
+| #9 🟠 HIGH | [[w-14-download-workflow\|W-14 Download Workflow]] | ≥70% agentic | BRD needed → SOW |
+| #10 🟠 HIGH | [[w-06-bind-payment-workflow\|W-06 Bind + Payment Workflow]] | ≥70% agentic | W-05 must be live |
 
 ### Post-3-Month (August+)
 
-| Priority | Workflow | Target | Dependency |
+| Business Priority | Workflow | Target | Dependency |
 |---|---|---|---|
-| 🟢 LOWER | [[w-07-onboarding-workflow|W-07 Onboarding Workflow]] | Comms-driven | W-06 must be live |
-| 🟢 LOWER | [[w-12-commission-workflow\|W-12 Commission Workflow]] | ≥60% agentic | No agent dependencies |
+| #11 🟢 LOWER | [[w-12-commission-workflow\|W-12 Commission Workflow]] | ≥60% agentic | No agent dependencies |
+| — 🟢 LOWER | [[w-07-onboarding-workflow\|W-07 Onboarding Workflow]] | Comms-driven; auto-runs once W-06 live | W-06 must be live |
+| — 🟡 SUB | [[w-09-transition-coordinator-workflow\|W-09 Transition Coordinator]] | Sub-workflow of W-02 remarket path | W-02 + W-03 must be live |
 
 ---
 
 ## Full Workflow Inventory
 
-| ID | Workflow | Phase | Criticality | SOW/BRD | Agentic Target | Status |
-|---|---|---|---|---|---|---|
-| W-01 | [[w-01-carrier-non-renewal-workflow|Carrier Non-Renewal Workflow]] | Phase 07 sub-workflow | 🔴 Critical | SOW-1 ✅ complete | 100% | **LIVE** |
-| W-02 | [[w-02-renewal-workflow\|Renewal Workflow]] | Phase 07 | 🔴 Critical | SOW-2 🔄 in progress | ≥70% | **In build** |
-| W-03 | [[w-03-quoting-workflow\|Quoting Workflow]] | Phase 02 | 🔴 Critical | BRD needed | ≥70% | BRD required |
-| W-04 | [[w-04-intake-workflow\|Intake Workflow]] | Phase 01 | 🔴 Critical | BRD needed | ≥70% | BRD required |
-| W-05 | [[w-05-proposal-workflow\|Proposal Workflow]] | Phase 03 | 🟠 High | BRD needed | ≥70% | BRD required |
-| W-06 | [[w-06-bind-payment-workflow\|Bind + Payment Workflow]] | Phase 04 | 🟠 High | BRD needed | ≥70% | BRD required |
-| W-07 | [[w-07-onboarding-workflow|Onboarding (Welcome Sequence)]] | Phase 05 | 🟢 Lower | Comms-driven | N/A | Handled by Comms Agent |
-| W-08 | [[w-08-endorsement-workflow\|Endorsement Workflow]] | Phase 06 | 🟠 High | BRD needed | ≥70% | BRD required |
-| W-09 | [[w-09-transition-coordinator-workflow|Transition Coordinator]] | Phase 08 | 🟡 Medium | BRD needed | ≥60% | BRD required |
-| W-10 | [[w-10-retention-workflow\|Retention Workflow]] | Phase 09 | 🟡 Medium | BRD needed | ≥60% | BRD required |
-| W-11 | [[w-11-cross-sell-workflow\|Cross-sell Workflow]] | Phase 10 | 🟡 Medium | BRD needed | ≥60% | BRD required |
-| W-12 | [[w-12-commission-workflow\|Commission Workflow]] | Phase 11 | 🟢 Lower | BRD needed | ≥60% | BRD required |
+| Biz # | ID | Workflow | Pipeline | Criticality | SOW/BRD | Agentic Target | Status |
+|---|---|---|---|---|---|---|---|
+| #1 | W-02 | [[w-02-renewal-workflow\|Renewal Workflow]] | service | 🔴 Critical | SOW-2 🔄 in progress | ≥70% | **In build** |
+| #1 sub | W-01 | [[w-01-carrier-non-renewal-workflow\|Carrier Non-Renewal]] | service | 🔴 Critical | SOW-1 ✅ complete | 100% | **LIVE** |
+| #2 | W-04 | [[w-04-intake-workflow\|Intake Workflow]] | shared | 🔴 Critical | BRD needed | ≥70% | BRD required |
+| #3 | W-08 | [[w-08-endorsement-workflow\|Endorsement Workflow]] | service | 🔴 Critical | BRD needed | ≥70% | BRD required |
+| #4 | W-11 | [[w-11-cross-sell-workflow\|Cross-sell / Winback / Nurturing]] | bridge | 🟠 High | BRD needed | ≥60% | BRD required |
+| #5 | W-03 | [[w-03-quoting-workflow\|Quoting Workflow]] | shared | 🔴 Critical | BRD needed | ≥70% | BRD required |
+| #6 | W-13 | [[w-13-submission-workflow\|Submission Workflow]] | service | 🟠 High | BRD needed | ≥70% | BRD required |
+| #7 | W-05 | [[w-05-proposal-workflow\|Proposal Workflow]] | shared | 🟠 High | BRD needed | ≥70% | BRD required |
+| #8 | W-10 | [[w-10-retention-workflow\|Retention Workflow]] | service | 🟡 Medium | BRD needed | ≥60% | BRD required |
+| #9 | W-14 | [[w-14-download-workflow\|Download Workflow]] | service | 🟠 High | BRD needed | ≥70% | BRD required |
+| #10 | W-06 | [[w-06-bind-payment-workflow\|Bind + Payment Workflow]] | shared | 🟠 High | BRD needed | ≥70% | BRD required |
+| #11 | W-12 | [[w-12-commission-workflow\|Commission Workflow]] | service | 🟢 Lower | BRD needed | ≥60% | BRD required |
+| — | W-07 | [[w-07-onboarding-workflow\|Onboarding (Welcome Sequence)]] | bridge | 🟢 Lower | Comms-driven | N/A | Handled by Comms Agent |
+| sub | W-09 | [[w-09-transition-coordinator-workflow\|Transition Coordinator]] | bridge | 🟡 Sub-wf | BRD needed | ≥60% | Sub-workflow of W-02 |
 
 ---
 
@@ -95,10 +100,12 @@ Human touches that do **not** count against agentic %:
 
 ```
 W-04 Intake ──────────────────────────► W-03 Quoting ─────► W-05 Proposal ─► W-06 Bind/Pay
-                                              │                                      │
-                                              │ (remarket path)                      │
-                                              └──────────────────► W-09 Transition   │
-                                                                                     │
+   ▲                                          │                                      │
+   │ (cross_sell mode — LOB-specific          │ (remarket path)                      │
+   │  intake for existing customer)           └──────────────► W-09 Transition sub   │
+   │                                                                                  │
+W-11 Cross-sell/Winback/Nurturing                                                    │
+   │                                                                                  │
 W-02 Renewal ──────────────────────────────────────────────────────────────────────► │
    │                                                                                  │
    └──► W-01 Non-Renewal (sub-workflow / Escalation tier)                            │
@@ -107,11 +114,13 @@ W-02 Renewal ──────────────────────�
 W-06 Bind/Pay ────────────────────────────────────────────────────────────► W-07 Onboarding
                                                                                      │
                                                                                      ▼
-                                                                             W-11 Cross-sell
-                                                                             (Day 7 trigger)
+                                                                    W-11 Cross-sell/Winback/Nurturing
+                                                                         (Day 7 post-bind trigger)
 
-W-08 Endorsement: Triggered independently from portal/events — any lifecycle phase
-W-12 Commission:  Triggered by carrier statement events — no agent dependencies
+W-08 Endorsement:  Triggered by portal/AI Receptionist/W-14 Download — any lifecycle phase
+W-13 Submission:   Triggered by producer manual entry or book transfer upload — independent
+W-14 Download:     Triggered by IVANS/Amplo carrier data → routes to W-01/W-02/W-08/W-10
+W-12 Commission:   Triggered by carrier statement events — no agent dependencies
 ```
 
 ---
