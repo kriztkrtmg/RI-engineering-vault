@@ -2,10 +2,20 @@
 title: ADR-005 Prixa agentic platform — MSA and SOW contract structure
 status: proposed
 date: 2026-04-30
-deciders: kiran.tiwari
+updated: 2026-05-04
+deciders: parakram,utkarsh
 supersedes:
 superseded_by:
-tags: [adr, zero-touch, prixa, vendor, contract, agentic, platform-agnostic, msa, sow]
+tags:
+  - adr
+  - zero-touch
+  - prixa
+  - vendor
+  - contract
+  - agentic
+  - platform-agnostic
+  - msa
+  - sow
 ---
 
 # ADR-005: Prixa agentic platform — MSA and SOW contract structure
@@ -16,9 +26,11 @@ ADR-003 established the co-build model: Prixa builds and deploys the agent layer
 
 Three source documents drive the contract:
 
-1. **Zero-Touch Customer Lifecycle** (`[[RENEGADE INSURANCE — ZERO-TOUCH CUSTOMER LIFECYCLE]]`) — 11-phase lifecycle vision with 10-item gap analysis. Provides the full workflow inventory (W-1 through W-12).
+1. **Zero-Touch Customer Lifecycle** (`[[RENEGADE INSURANCE — ZERO-TOUCH CUSTOMER LIFECYCLE]]`) — 11-phase lifecycle vision with 10-item gap analysis. Provides the full workflow inventory (W-01 through W-14; updated 2026-05-04 to add W-13 Submission Workflow and W-14 Download Workflow per business priority re-assessment).
 2. **Prixa Technical Specification v1.0 (March 2026)** — Prixa's existing architecture for the Carrier Non-Renewal Workflow: LangGraph + LLM + 11 MCP server adapters + single native binary deployment. Establishes the MCP adapter pattern extended to all future workflows.
 3. **Autonomous Renewal Agent BRD v1.1 (April 2026)** — Renegade-authored; 18 risk factors, 5 action tiers (No Touch / Low / Medium / High / Escalation), 7 safeguards, Data Quality Gate, AM capacity management, Silent Churn audit, quarterly calibration framework.
+
+> **2026-05-04 update**: All 15 gaps from the v4.0-DRAFT gap analysis below have been resolved in `contracts/prixa-agentic-solutions-contract.md` (v5.0-DRAFT). See Exhibit G of the contract for the gap resolution index. The contract is pending legal review and fee negotiation before execution.
 
 Key constraints driving the contract structure:
 
@@ -216,9 +228,9 @@ The following provisions in v4.0-DRAFT exceed what most AI services contracts co
 
 ## References
 
-- [[RENEGADE INSURANCE — ZERO-TOUCH CUSTOMER LIFECYCLE]] — program vision and 11-phase lifecycle scope; gap analysis drove all 12 workflow inventory items
+- [[RENEGADE INSURANCE — ZERO-TOUCH CUSTOMER LIFECYCLE]] — program vision and 11-phase lifecycle scope; gap analysis drove all 14 workflow inventory items (W-01 through W-14)
 - [[adrs/adr-003-zero-touch-co-build-model]] — established the vendor engagement model; this ADR governs the specific contract structure
 - [[adrs/adr-004-canonical-domain-model]] — canonical substrate; Renegade Platform APIs must implement this schema
 - [[services/athena]] — Renegade's internal data enrichment service; Prixa's only enrichment surface
-- Contract draft: `contracts/prixa-agentic-solutions-contract.md` (v4.0-DRAFT, 2026-04-30)
+- [[contracts/prixa-agentic-solutions-contract]] — v5.0-DRAFT (2026-05-04); all 15 gaps resolved; Exhibit G is the gap resolution index; pending legal review and fee negotiation
 - Source documents: Prixa Technical Specification v1.0 (March 2026), Autonomous Renewal Agent BRD v1.1 (April 2026)
