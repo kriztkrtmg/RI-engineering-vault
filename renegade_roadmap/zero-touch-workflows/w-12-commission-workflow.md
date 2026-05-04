@@ -7,6 +7,7 @@ agentic-target: 60%
 phase: Phase 11 — Commission & Back-Office Intelligence
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: service
 tags: [zero-touch, workflow, commission, back-office, renegade_roadmap, lower]
 ---
 

@@ -7,6 +7,7 @@ agentic-target: 60%
 phase: Phase 08 — Remarketing Transition
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: bridge-service-to-sales
 tags: [zero-touch, workflow, transition, remarketing, renegade_roadmap, medium]
 ---
 
@@ -19,6 +20,33 @@ When a customer decides to move to a new carrier — either because the renewal 
 **The critical constraint**: the customer must never have a moment without active coverage. Bind the new policy first; cancel the old only after the new effective date is confirmed.
 
 **Trigger sources**: W-02 Renewal Agent (customer selects "Switch carrier"), W-01 Non-Renewal (carrier forces transition).
+
+---
+
+## Sales Pipeline Re-Entry
+
+W-09 is a **bridge workflow**: triggered by a Service pipeline event but re-entering the Sales pipeline to execute the new carrier placement.
+
+```
+Service event (W-02 remarket decision OR W-01 carrier non-renewal)
+  → W-09 initiated (Service context — existing customer, existing policy)
+    → invokes W-03 (mode: transition or remarket)   ← Sales pipeline re-entry
+    → invokes W-05 (mode: transition)               ← proposal: "Here's your new coverage"
+    → invokes W-06 (mode: rewrite)                  ← new policy bound, old queued for cancel
+  → W-09 resumes (Service context — manages zero-gap handoff)
+    → confirms new policy effective date
+    → submits cancellation to outgoing carrier
+    → monitors return premium
+    → closes transition
+```
+
+**Commission**: new business rate (rewrite) — attributed at W-06 bind with `invocation_mode = rewrite`, `invoked_by = W-09`.
+
+**W-03 mode selection**:
+- `transition` — mid-term carrier switch initiated by customer or carrier during active policy period
+- `remarket` — end-of-term carrier change as part of renewal cycle (W-02 remarket path)
+
+Both modes share the same W-09 execution path. The mode is passed through to W-03 and determines ACORD framing and carrier appetite filter applied during market selection.
 
 ---
 

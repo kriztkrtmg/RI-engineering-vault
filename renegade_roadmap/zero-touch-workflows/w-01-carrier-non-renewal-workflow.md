@@ -7,6 +7,7 @@ agentic-target: 100%
 phase: Phase 07 sub-workflow (Escalation tier of Renewal Agent)
 sow: SOW-1 (complete)
 date: 2026-05-04
+pipeline: service
 tags: [zero-touch, workflow, non-renewal, renegade_roadmap, sow1, complete]
 ---
 

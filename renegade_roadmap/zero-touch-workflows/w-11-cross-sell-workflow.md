@@ -7,6 +7,7 @@ agentic-target: 60%
 phase: Phase 10 — Cross-sell & Expansion
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: bridge-service-to-sales
 tags: [zero-touch, workflow, cross-sell, expansion, renegade_roadmap, medium]
 ---
 

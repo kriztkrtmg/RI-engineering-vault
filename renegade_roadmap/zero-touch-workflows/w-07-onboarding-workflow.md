@@ -7,6 +7,7 @@ agentic-target: 100%
 phase: Phase 05 — Onboarding & Welcome Experience
 sow: Communication Agent (SOW-1) handles; no standalone BRD needed
 date: 2026-05-04
+pipeline: bridge-sales-to-service
 tags: [zero-touch, workflow, onboarding, renegade_roadmap, lower]
 ---
 
@@ -19,6 +20,30 @@ W-07 is the post-bind welcome and onboarding experience. Unlike other workflows,
 **Trigger**: Policy bound and confirmed (`policy.bound.v1` event from W-06 Bind Agent).
 
 **Duration**: 14 days (Day 0 through Day 14 from bind date).
+
+---
+
+## Sales → Service Handoff
+
+W-07 is the **bridge** between the Sales and Service master pipelines. It is the only workflow that belongs to both pipelines simultaneously — it closes Sales and opens Service.
+
+```
+W-06 Bind/Payment completes
+  → policy.bound.v1 emitted
+    → W-07 Onboarding starts (Sales pipeline still owns)
+      → Day 0: "You're covered" confirmation sent          ← Sales pipeline closes
+      → Day 1: policy.service_lifecycle.started.v1 fired  ← Service pipeline opens
+      → Day 7: W-11 Cross-sell first scan queued
+      → Day 14: satisfaction check + referral prompt
+```
+
+**`policy.service_lifecycle.started.v1`** is fired by W-07 at Day 1 (24 hours after bind). This event:
+- Signals that Sales pipeline ownership has transferred to the Service pipeline
+- Registers the policy in W-02's renewal monitor (cron watches for T-60 before first expiration)
+- Enables W-11 Cross-sell scanning for this account
+- Records the sales pipeline outcome in the decision-trace: producer, time-to-bind, source channel, quote-to-bind ratio
+
+**Guard**: Do not trigger Service pipeline workflows (W-02, W-08, W-10) on a policy that has not yet received `policy.service_lifecycle.started.v1`. A policy with `policy.bound.v1` but no `policy.service_lifecycle.started.v1` is still in Sales pipeline ownership.
 
 ---
 

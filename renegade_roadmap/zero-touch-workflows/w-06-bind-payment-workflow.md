@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 04 — Bind & Payment
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: shared
 tags: [zero-touch, workflow, bind, payment, renegade_roadmap, high]
 ---
 
@@ -19,6 +20,20 @@ W-06 spans two closely-coupled agents — the **Bind Agent** and the **Payment A
 **Critical framing**: Renegade is an independent insurance agency. **Renegade submits bind orders — carriers bind.** The Bind Agent submits a bind order to the carrier (via API or formatted email) and receives carrier confirmation of coverage placement. Renegade does not execute the bind itself. Similarly, the **Payment Agent's role is follow-up monitoring**, not payment processing — for Direct Bill the customer pays the carrier directly; for Agency Bill (Ascend) Renegade manages the collection.
 
 **Target**: <5 minutes from customer's bind decision to "you're covered" confirmation.
+
+---
+
+## Invocation Modes
+
+W-06 is a **shared workflow** invoked by both the Sales and Service master pipelines.
+
+| Mode | Triggered by | CRM write | Commission type |
+|---|---|---|---|
+| `new_business` | W-05 (customer selects coverage — new business) | New policy record created on new account | New business rate |
+| `rewrite` | W-09 Transition / W-02 remarket path | New policy record; old policy linked for cancellation tracking | New business rate (rewrite) |
+| `cross_sell` | W-11 → W-04 → W-03 → W-05 → customer decision | New policy record on existing account (new LOB) | New business rate on new LOB |
+
+**Checkpoint key**: `{ workflow: "W-06", account_id, policy_id, invocation_mode, invoked_by_workflow }` — required so that a customer simultaneously renewing one policy and cross-selling another does not create checkpoint key collisions.
 
 ---
 

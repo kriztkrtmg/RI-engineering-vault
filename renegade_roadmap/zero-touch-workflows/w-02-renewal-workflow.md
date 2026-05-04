@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 07 — Proactive Renewal
 sow: SOW-2 (in progress)
 date: 2026-05-04
+pipeline: service
 tags: [zero-touch, workflow, renewal, renegade_roadmap, critical]
 ---
 

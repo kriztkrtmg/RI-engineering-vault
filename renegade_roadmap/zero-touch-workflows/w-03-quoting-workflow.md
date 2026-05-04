@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 02 — Intelligent Quoting & Market Selection
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: shared
 tags: [zero-touch, workflow, quoting, renegade_roadmap, critical]
 ---
 

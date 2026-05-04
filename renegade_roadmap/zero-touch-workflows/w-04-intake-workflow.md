@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 01 — Lead Capture & Intelligent Intake
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: shared
 tags: [zero-touch, workflow, intake, renegade_roadmap, critical]
 ---
 
@@ -21,6 +22,31 @@ The Intake Agent is the entry point for every new customer and every re-engageme
 **Target state (with agent):** Every lead enters a standardized intake pipeline the moment it's created. Portal link fires within 60 seconds with pre-filled data. Agent monitors completion in real time, fills gaps autonomously, and follows up on a defined cadence. Producers are only involved when the application hits a complexity threshold or after 3 failed agent attempts.
 
 **Why it's Critical:** Every downstream workflow (quoting, proposal, bind, cross-sell, renewal) depends on clean intake data. Poor intake data quality cascades as errors in ACORD submissions, carrier rejections, and re-keying costs.
+
+---
+
+## Invocation Modes
+
+W-04 is a **shared workflow** invoked by both the Sales pipeline (new prospect) and the Service pipeline bridge path (cross-sell for existing customer).
+
+| Mode | Triggered by | Intake scope | Customer context |
+|---|---|---|---|
+| `new_business` | Lead creation / W-04 portal trigger | Full intake — all ACORD fields for all applicable LOBs | Prospect — no prior data; Athena enrichment is the only prefill source |
+| `cross_sell` | W-11 Cross-sell → customer clicks "Get a quote" | Partial intake — LOB-specific fields only; ARIA account data prefills all shared fields | Existing client — account, existing policies, and prior ACORD data already in ARIA |
+
+**Key difference in `cross_sell` mode**: The Phoenix question engine skips all fields already present in the ARIA account record (name, address, prior policy history, relationship data). Only new LOB-specific fields are collected (e.g., vehicle VIN for auto, scheduled item list for inland marine).
+
+**Downstream chain for cross_sell mode**:
+```
+W-11 gap detected → customer engages
+  → W-04 (mode: cross_sell)   ← collect new LOB fields only
+  → W-03 (mode: cross_sell)   ← market selection + ACORD submission
+  → W-05 (mode: new_business) ← proposal framing: new coverage options
+  → W-06 (mode: cross_sell)   ← bind new policy on existing account
+  → W-07 (onboarding for new policy)
+```
+
+**Checkpoint key**: `{ workflow: "W-04", account_id, invocation_mode, invoked_by_workflow }`
 
 ---
 
@@ -329,3 +355,9 @@ Step D3: Handoff to Quoting Agent
 - [[services/phoenix]] — Question engine
 - [[services/aria]] — Prior customer context
 - [[renegade_roadmap/zero-touch-workflows/w-03-quoting-workflow]] — Downstream handoff
+
+
+
+**Comments**
+- Intake agent can be invoked for new customers as well as during renewals or servicing
+- 

@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 03 — Proposal Building & Coverflow
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: shared
 tags: [zero-touch, workflow, proposal, renegade_roadmap, high]
 ---
 
@@ -21,6 +22,20 @@ The Proposal Agent converts normalized quotes into a compelling, interactive cus
 **Current state (without agent):** Producers manually prepare comparison spreadsheets or use generic PDF templates. Follow-up is producer-dependent and inconsistent. No visibility into whether the customer opened or read the proposal.
 
 **Target state (with agent):** Every proposal is a consistent, personalized, interactive portal experience. Engagement is tracked to the second. Follow-up fires automatically at defined triggers. AMs see proposal analytics before they reach out, so their first contact is informed by actual customer behavior.
+
+---
+
+## Invocation Modes
+
+W-05 is a **shared workflow** invoked by both the Sales and Service master pipelines.
+
+| Mode | Triggered by | Proposal framing | Customer context |
+|---|---|---|---|
+| `new_business` | W-03 (new_business quotes ready) | "Here are your options" — first time seeing coverage choices | Prospect — no prior relationship with Renegade |
+| `renewal_remarket` | W-02 + W-03 (remarket quotes ready) | "Stay vs. Switch" — savings highlighted, incumbent carrier vs. alternatives | Existing client — renewal decision |
+| `transition` | W-09 + W-03 (transition quotes ready) | "Here's your new coverage" — carrier forced or selected mid-term | Existing client — carrier switch in progress |
+
+**Checkpoint key**: `{ workflow: "W-05", account_id, policy_id, invocation_mode, invoked_by_workflow }` — required to isolate concurrent instances on the same account (e.g., renewal proposal and cross-sell proposal running simultaneously).
 
 ---
 

@@ -7,6 +7,7 @@ agentic-target: 70%
 phase: Phase 06 — Service & Endorsements
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: service
 tags: [zero-touch, workflow, endorsement, renegade_roadmap, high]
 ---
 

@@ -7,6 +7,7 @@ agentic-target: 60%
 phase: Phase 09 — Cancellation & Retention
 sow: BRD needed → SOW
 date: 2026-05-04
+pipeline: service
 tags: [zero-touch, workflow, retention, cancellation, renegade_roadmap, medium]
 ---
 
