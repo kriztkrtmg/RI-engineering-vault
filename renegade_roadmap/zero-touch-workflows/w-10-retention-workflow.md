@@ -263,7 +263,7 @@ The moment retention workflow starts:
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Retention Agent classification
-- [[zero-touch/workflow-design-decisions]] — Decision 2 (account-scope cross-sell suppression), Decision 6 (mini-workflows)
+- [[workflow-design-decisions]] — Decision 2 (account-scope cross-sell suppression), Decision 6 (mini-workflows)
 - [[services/aria]] — LTV, decision-trace for save rate analytics
 - [[services/kaleidoscope]] — Coverage gap / over-insurance analysis
 - [[renegade_roadmap/zero-touch-workflows/w-02-renewal-workflow]] — Renewal cancel trigger

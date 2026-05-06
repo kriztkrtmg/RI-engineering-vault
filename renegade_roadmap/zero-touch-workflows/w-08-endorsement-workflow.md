@@ -349,7 +349,7 @@ If a second endorsement request arrives while the first is being processed:
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Endorsement Agent classification
-- [[zero-touch/workflow-design-decisions]] — Decision 1 (selective re-execution), Decision 7 (Account-to-Policy Cascade)
+- [[workflow-design-decisions]] — Decision 1 (selective re-execution), Decision 7 (Account-to-Policy Cascade)
 - [[services/athena]] — MVR pulls, VIN decode
 - [[services/renegade-helix]] — Portal submissions, doc downloads
 - [[services/kaleidoscope]] — Coverage gap, doc validation

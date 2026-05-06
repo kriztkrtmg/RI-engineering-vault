@@ -45,11 +45,11 @@ Adopt **Option C: SF VRNA as system-of-record where regulated, plus a canonical 
 
 ### What this means concretely
 
-1. **Source-of-authority matrix** — explicit per-aggregate ownership. SF for policies, quotes, endorsements (regulated truth). AgencyHeight for leads, marketplace, subscriptions. AH-Platform for identity, agent/agency profile. Cosmos for party/asset until sunset. ARIA for analytics/embeddings/decision traces. Full matrix in [[zero-touch/source-of-authority]].
+1. **Source-of-authority matrix** — explicit per-aggregate ownership. SF for policies, quotes, endorsements (regulated truth). AgencyHeight for leads, marketplace, subscriptions. AH-Platform for identity, agent/agency profile. Cosmos for party/asset until sunset. ARIA for analytics/embeddings/decision traces. Full matrix in [[source-of-authority]].
 2. **Canonical domain library** — `renegade-domain` (JVM + TypeScript clients), seeded by sanitizing [[services/cosmos-schema]] (drop `com.sage.*` package roots; drop carrier-specific JSONB blobs; promote LOB-specific subtype DTOs to a single canonical Policy with discriminator). Versioned with explicit additive-vs-breaking policy.
-3. **Canonical event taxonomy** — one event family per aggregate, naming `<domain>.<aggregate>.<event>.v<N>` (e.g., `policy.bound.v1`, `lead.qualified.v1`). Detailed taxonomy in [[zero-touch/canonical-events-v0]].
+3. **Canonical event taxonomy** — one event family per aggregate, naming `<domain>.<aggregate>.<event>.v<N>` (e.g., `policy.bound.v1`, `lead.qualified.v1`). Detailed taxonomy in [[canonical-events-v0]].
 4. **Canonical read store** — extends ARIA's existing PostgreSQL substrate. Adds `canonical_party`, `canonical_account`, `canonical_policy`, `canonical_quote`, `canonical_opportunity`, `canonical_asset` alongside ARIA's existing `policy_embeddings`, `policy_reporting`, `aria_sessions`. Hourly matviews already pattern-established.
-5. **Identity resolution service** — issues and maintains `renegade_party_id` (UUID). Owns crosswalks across SF, Cosmos, AgencyHeight, Auth0. Lives in [[services/agencyheight-platform]]'s `identity` schema (already skeletoned). Design in [[zero-touch/identity-resolution]].
+5. **Identity resolution service** — issues and maintains `renegade_party_id` (UUID). Owns crosswalks across SF, Cosmos, AgencyHeight, Auth0. Lives in [[services/agencyheight-platform]]'s `identity` schema (already skeletoned). Design in [[identity-resolution]].
 6. **Command router** — vendor agents (and humans via UI) call canonical commands; router dispatches to the SoR. `bindPolicy(canonicalQuoteId)` → SF + Briza side effects + commission stub. Owned by AH-Platform team.
 7. **Event bus** — Kafka topic family (or AWS EventBridge) carrying canonical events. Each source system publishes its native events into the canonical bus via an adapter layer; ARIA subscribes to project into the read store.
 8. **Auth unification (parallel track, non-blocking)** — Auth0 becomes the substrate; AgencyHeight (old) and Cosmos migrate off Keycloak; SF gets SAML federation. Phased over 6–9 months, doesn't block ADR-003 vendor build.
@@ -58,7 +58,7 @@ Adopt **Option C: SF VRNA as system-of-record where regulated, plus a canonical 
 
 | Sprint | Deliverable |
 |---|---|
-| 1 (4 wks) | `renegade-domain` v0 library bootstrap + source-of-authority matrix + event taxonomy spec ([[zero-touch/canonical-events-v0]]) |
+| 1 (4 wks) | `renegade-domain` v0 library bootstrap + source-of-authority matrix + event taxonomy spec ([[canonical-events-v0]]) |
 | 1 (4 wks, parallel) | Identity resolution data model + crosswalk migration scripts (extends AH-Platform `identity` schema) |
 | 2 (4 wks) | Canonical read store schema in ARIA Postgres; first-pass projector for `policy.bound.v1` from SF Platform Events |
 | 2 (4 wks, parallel) | Cosmos → canonical adapter (one-way; Cosmos publishes its existing `EVENT_ENTITY_MODIFIED` into canonical event bus) |
@@ -92,9 +92,9 @@ Adopt **Option C: SF VRNA as system-of-record where regulated, plus a canonical 
 - Vendor SOW has to be re-scoped: vendor cannot start until Sprint 4. Pushes visible agent shipping out by ~3 months. Leadership patience required.
 
 **Follow-up work:**
-- Define [[zero-touch/canonical-events-v0]] — event payloads, transport, versioning, retention, replay strategy.
-- Define [[zero-touch/source-of-authority]] — per-aggregate matrix.
-- Define [[zero-touch/identity-resolution]] — master ID design, crosswalk schema, bootstrap strategy.
+- Define [[canonical-events-v0]] — event payloads, transport, versioning, retention, replay strategy.
+- Define [[source-of-authority]] — per-aggregate matrix.
+- Define [[identity-resolution]] — master ID design, crosswalk schema, bootstrap strategy.
 - Stand up `renegade-domain` library repo. Naming: drop `com.sage.*`, drop legacy carrier JSONB blobs, normalize LOB subtypes.
 - Decide where the event bus lives (Kafka via AWS MSK — AgencyHeight already runs MSK — or AWS EventBridge for managed serverless). Recommend reusing existing MSK to avoid net-new infra.
 - Cosmos sunset plan — separate ADR. Either embrace as canonical Party/Asset SoR (and modernize stack) or migrate its data into ARIA-canonical and freeze cosmos.
@@ -110,7 +110,7 @@ Adopt **Option C: SF VRNA as system-of-record where regulated, plus a canonical 
 
 # Engineering review (draft — to be locked after principal/senior brainstorm)
 
-This section is the agenda for the principal + senior engineering review. ADR remains `proposed` until items below are decided and recorded. Cross-references to [[zero-touch/feasibility-analysis]] for deeper sizing, build-vs-buy, and comparable-precedent material.
+This section is the agenda for the principal + senior engineering review. ADR remains `proposed` until items below are decided and recorded. Cross-references to [[feasibility-analysis]] for deeper sizing, build-vs-buy, and comparable-precedent material.
 
 ## Decision criteria — what would change the answer
 
@@ -146,7 +146,7 @@ This section is the agenda for the principal + senior engineering review. ADR re
 
 ### Build-vs-buy on substrate components
 
-Detailed analysis in [[zero-touch/feasibility-analysis]]. Summary:
+Detailed analysis in [[feasibility-analysis]]. Summary:
 
 | Component | Build | Buy / Adopt | Recommendation |
 |---|---|---|---|
@@ -176,7 +176,7 @@ Detailed analysis in [[zero-touch/feasibility-analysis]]. Summary:
 
 ### Comparable industry precedent
 
-References for sanity-checking our approach (see [[zero-touch/feasibility-analysis]] for fuller commentary):
+References for sanity-checking our approach (see [[feasibility-analysis]] for fuller commentary):
 
 - **Insurtech CDPs / event lakes**: Bold Penguin, Coterie, Insurify all built canonical-event spines on top of vendor carrier APIs and SF orgs. Public materials suggest 6–12 months to MVP for similar scope.
 - **Salesforce-as-SoR + canonical projection**: pattern is well-documented in financial services (Stripe's data platform, Plaid's policy spine) — read replicas + commands with idempotency keys is the consensus pattern.
@@ -241,7 +241,7 @@ Each sprint ends with a gate; failure → re-plan, not abandon.
 ## Open questions for engineering review
 
 - Is **Option C** the right shape, or does the team prefer a more aggressive **Option B** (greenfield) bet given the ambition? Tradeoff: 9–12 months delay vs. cleaner architecture.
-- **Event taxonomy v0** — is the proposed list ([[zero-touch/canonical-events-v0]]) right? Missing aggregates? Wrong granularity?
+- **Event taxonomy v0** — is the proposed list ([[canonical-events-v0]]) right? Missing aggregates? Wrong granularity?
 - **`policy.state.snapshot.v1`** — should compacted state-snapshot topics exist for fast bootstrap of new consumers, or are deltas sufficient?
 - **Identity producer-vs-person dual canonical** — one human as both `person` and `producer`. Two records with `produces_for` link, or single record with both type discriminators? The choice affects every consumer.
 - **Cosmos future** — embrace as canonical Party/Asset SoR (and modernize Java 11→17, SB 2.4→3.x, drop legacy carrier blobs) OR migrate data and freeze service? This is a separate ADR but the dependency matters now.
@@ -250,7 +250,7 @@ Each sprint ends with a gate; failure → re-plan, not abandon.
 - **Schema registry** — adopt AWS Glue (managed) or self-host Confluent? Build-vs-buy team-preference.
 - **Decision-trace store** — append to ARIA Postgres (preferred) or dedicated event store? Trade-off: simpler ops vs. specialized scale.
 - **Bootstrap with low-confidence merges** — how aggressive should the auto-link threshold be? 0.85? 0.90? Different thresholds favor coverage vs. precision.
-- **Did we miss an aggregate?** Specifically Claims (in scope, greenfield), Carrier appetite/eligibility, Document, Communication preferences. Validate the [[zero-touch/source-of-authority]] matrix is complete.
+- **Did we miss an aggregate?** Specifically Claims (in scope, greenfield), Carrier appetite/eligibility, Document, Communication preferences. Validate the [[source-of-authority]] matrix is complete.
 - **Productization optionality** — if we go Option C, when do we revisit Option B? Six-month review? Annual?
 
 ## Decisions log
@@ -268,9 +268,9 @@ Append decisions made during/after the engineering review here. Each entry: date
 - [[adrs/adr-001-adopt-obsidian-vault]] — institutional memory layer
 - [[adrs/adr-002-claudemd-maintenance-strategy]] — sibling "context as code" decision
 - [[adrs/adr-003-zero-touch-co-build-model]] — co-build with outsourced agentic layer; ADR-004 is the substrate spec it depends on
-- [[zero-touch/canonical-events-v0]] — event taxonomy and transport (companion spec)
-- [[zero-touch/source-of-authority]] — per-aggregate ownership matrix (companion spec)
-- [[zero-touch/identity-resolution]] — master ID and crosswalk design (companion spec)
+- [[canonical-events-v0]] — event taxonomy and transport (companion spec)
+- [[source-of-authority]] — per-aggregate ownership matrix (companion spec)
+- [[identity-resolution]] — master ID and crosswalk design (companion spec)
 - [[services/aria]] — substrate that the canonical read store extends
 - [[services/salesforce]] — SoR for policy lifecycle
 - [[services/cosmos]] — current party/asset model, candidate for sunset or modernization

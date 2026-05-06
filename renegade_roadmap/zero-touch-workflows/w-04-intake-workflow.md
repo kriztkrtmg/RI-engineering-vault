@@ -350,7 +350,7 @@ Step D3: Handoff to Quoting Agent
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Intake Agent classification; Data Enrichment Bots
-- [[zero-touch/workflow-design-decisions]] — Decision 2 (policy scope), Decision 8 (AI Receptionist boundary)
+- [[workflow-design-decisions]] — Decision 2 (policy scope), Decision 8 (AI Receptionist boundary)
 - [[services/athena]] — Pre-fill endpoints, lead scoring
 - [[services/phoenix]] — Question engine
 - [[services/aria]] — Prior customer context

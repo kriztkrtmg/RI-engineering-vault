@@ -65,26 +65,26 @@ Before the workflow executes any step, it verifies:
 
 The Renewal Agent computes an 18-factor risk score at T-60 entry. Score determines action tier. Score range: 0–170.
 
-| # | Factor | Weight | Source | Notes |
-|---|---|---|---|---|
-| 1 | Premium increase % | 25 | CRM/Policy API (carrier renewal terms) | Highest weight; re-scored on any endorsement mid-pipeline |
-| 2 | Years with Renegade | 15 | CRM/Policy API (account created date) | Loyalty signal |
-| 3 | Prior year retention | 12 | ARIA decision-trace (historical renewal outcomes) | Compound loyalty |
-| 4 | Number of policies | 10 | CRM/Policy API (account policy count) | Multi-policy stickiness |
-| 5 | Claims history (24 months) | 10 | Athena `/athena/api/v1/clue` | Re-scored on new claim mid-pipeline |
-| 6 | Payment history | 8 | CRM/Policy API (payment records) | Late/NSF payments increase churn risk |
-| 7 | Pay mode (annual/monthly) | 6 | CRM/Policy API | Monthly = higher churn risk |
-| 8 | Inactive producer assigned | 6 | CRM/Policy API + Oracle (producer status) | Orphaned accounts churn faster |
-| 9 | Open service items | 8 (max) | CRM/Policy API (open tasks, complaints) | Cap: 8 regardless of volume; cancel request = override |
-| 10 | LTV tier (Gold/Platinum/Standard) | 7 | ARIA canonical account model | High LTV = more retention investment |
-| 11 | Age of insured | 5 | ARIA canonical party (DOB) | Age 65+ = higher loyalty but higher service needs |
-| 12 | Coverage adequacy | 5 | Kaleidoscope coverage gap analysis | Under-insured = opportunity and churn risk |
-| 13 | Cross-sell penetration | 5 | CRM/Policy API (LOB count on account) | Multi-LOB = lower churn |
-| 14 | Portal engagement (90 days) | 5 | Customer Portal API | Active portal users renew at higher rates |
-| 15 | AM relationship score | 4 | CRM/Policy API (AM satisfaction, call recency) | Recent AM touch = lower churn |
-| 16 | Carrier appetite (renewal) | 4 | Athena `/athena/api/v1/risk/score` | Carrier renewal signal |
-| 17 | Geographic risk change | 3 | Athena `/athena/api/v1/prefill/property` | Flood/fire/crime zone changes |
-| 18 | Digital engagement (email opens, portal) | 3 | Outreach API + Portal API | Low engagement = silent churn risk |
+| #   | Factor                                         | Weight  | Source                                            | Notes                                                     |
+| --- | ---------------------------------------------- | ------- | ------------------------------------------------- | --------------------------------------------------------- |
+| 1   | Premium increase %                             | 25      | CRM/Policy API (carrier renewal terms)            | Highest weight; re-scored on any endorsement mid-pipeline |
+| 2   | Years with Renegade                            | 15      | CRM/Policy API (account created date)             | Loyalty signal                                            |
+| 3   | Prior year retention                           | 12      | ARIA decision-trace (historical renewal outcomes) | Compound loyalty                                          |
+| 4   | Number of policies                             | 10      | CRM/Policy API (account policy count)             | Multi-policy stickiness                                   |
+| 5   | Claims history (24 months)                     | 10      | Athena `/athena/api/v1/clue`                      | Re-scored on new claim mid-pipeline                       |
+| 6   | Payment history                                | 8       | CRM/Policy API (payment records)                  | Late/NSF payments increase churn risk                     |
+| 7   | Pay mode (annual/monthly) (Autopay/Manual Pay) | 6       | CRM/Policy API                                    | Monthly = higher churn risk                               |
+| 8   | Inactive producer assigned                     | 6       | CRM/Policy API + Oracle (producer status)         | Orphaned accounts churn faster                            |
+| 9   | Open service items                             | 8 (max) | CRM/Policy API (open tasks, complaints)           | Cap: 8 regardless of volume; cancel request = override    |
+| 10  | LTV tier (Gold/Platinum/Standard)              | 7       | ARIA canonical account model                      | High LTV = more retention investment                      |
+| 11  | Age of insured                                 | 5       | ARIA canonical party (DOB)                        | Age 65+ = higher loyalty but higher service needs         |
+| 12  | Coverage adequacy                              | 5       | Kaleidoscope coverage gap analysis                | Under-insured = opportunity and churn risk                |
+| 13  | Cross-sell penetration                         | 5       | CRM/Policy API (LOB count on account)             | Multi-LOB = lower churn                                   |
+| 14  | Portal engagement (90 days)                    | 5       | Customer Portal API                               | Active portal users renew at higher rates                 |
+| 15  | AM relationship score                          | 4       | CRM/Policy API (AM satisfaction, call recency)    | Recent AM touch = lower churn                             |
+| 16  | Carrier appetite (renewal)                     | 4       | Athena `/athena/api/v1/risk/score`                | Carrier renewal signal                                    |
+| 17  | Geographic risk change                         | 3       | Athena `/athena/api/v1/prefill/property`          | Flood/fire/crime zone changes                             |
+| 18  | Digital engagement (email opens, portal)       | 3       | Outreach API + Portal API                         | Low engagement = silent churn risk                        |
 
 **Scoring result** → total raw score normalized to 0–100 → mapped to action tier.
 
@@ -323,7 +323,7 @@ Step F2: T+30 audit
 
 ## Data Dependency Map (Selective Re-execution)
 
-Per [[zero-touch/workflow-design-decisions]] Decision 1 — when a `policy.data.changed.v1` event arrives mid-pipeline:
+Per [[workflow-design-decisions]] Decision 1 — when a `policy.data.changed.v1` event arrives mid-pipeline:
 
 | Data change | Affected renewal steps | Full re-score? |
 |---|---|---|
@@ -490,8 +490,8 @@ Per ADR-005 §2.3, W-02 enters the PROP cycle after launch:
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Agent taxonomy; Renewal Agent classification
 - [[adrs/adr-007-renegade-platform-vision]] — Architecture principles P4 (agency model), P8 (HITL)
-- [[zero-touch/workflow-design-decisions]] — All 8 binding decisions; Decision 1 (dependency map), Decision 2 (policy scope), Decision 6 (mini-workflows)
-- [[zero-touch/canonical-events-v0]] — Event schemas
+- [[workflow-design-decisions]] — All 8 binding decisions; Decision 1 (dependency map), Decision 2 (policy scope), Decision 6 (mini-workflows)
+- [[canonical-events-v0]] — Event schemas
 - [[services/athena]] — Risk scoring, CLUE, prefill
 - [[services/aria]] — Canonical account model, decision-trace
 - [[services/renegade-helix]] — Carrier portal RPA

@@ -406,7 +406,7 @@ Auto-close conditions:
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Bind Agent, Payment Agent classifications
 - [[adrs/adr-007-renegade-platform-vision]] — P4 (agency model — we submit bind orders; carrier binds)
-- [[zero-touch/workflow-design-decisions]] — Decision 5 (bind semantics), Decision 6 (payment follow-up mini-workflow)
+- [[workflow-design-decisions]] — Decision 5 (bind semantics), Decision 6 (payment follow-up mini-workflow)
 - [[services/renegade-helix]] — Document download, payment verification RPA
 - [[services/kaleidoscope]] — Policy document validation
 - [[renegade_roadmap/zero-touch-workflows/w-05-proposal-workflow]] — Upstream

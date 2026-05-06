@@ -174,7 +174,7 @@ Required artifacts and commitments before SOW signature.
 - **Renegade infra increment**: AWS MSK (incremental topics on existing AgencyHeight cluster), ARIA RDS Postgres scale-up (likely +1 instance class), S3 event archive (negligible at projected volume), Anthropic / Bedrock spend for ARIA + agent reasoning.
 - **Auth0 license tier increase** (B2B Organizations + extra MAUs from unification): $TBD.
 
-Detailed sizing in [[zero-touch/feasibility-analysis]].
+Detailed sizing in [[feasibility-analysis]].
 
 ## Phase gates (vendor build)
 
@@ -209,7 +209,7 @@ At every off-ramp: substrate is Renegade-owned and operational. Vendor exit does
 | 6 | LLM cost balloons unsustainably | Med | High | Per-agent budget caps; Haiku for triage / Sonnet for reasoning / Opus high-stakes only; quarterly cost review | Eng leadership |
 | 7 | Scope creep — vendor adds capabilities we didn't ask for | High | Med | Fixed-scope phase contracts; changes require ADR | Architectural lead + procurement |
 | 8 | Regulatory exposure from agent decisions (E&O, state DOI complaints) | Low (with guardrails) | Very High | Legal review at every phase gate; compliance/E&O guardrails (gap #5) shipped before bind/endorsement | Legal + architectural lead |
-| 9 | Identity-resolution false merges damage customer trust | Low | High | Conservative confidence threshold (0.85+) + manual review queue + reversible merges (per [[zero-touch/identity-resolution]]) | Identity service owner |
+| 9 | Identity-resolution false merges damage customer trust | Low | High | Conservative confidence threshold (0.85+) + manual review queue + reversible merges (per [[identity-resolution]]) | Identity service owner |
 | 10 | Auth unification disruption — users can't log in during cutover | Med | High | Phased token-bridged migration; staging cutover + rollback runbooks | Identity service owner |
 | 11 | Decision-trace storage cost scales beyond expectation | Low–Med | Med | Tiered retention (hot Postgres, warm S3, cold Glacier); decision summarization rather than raw transcripts at scale | ARIA team |
 | 12 | Vendor's eval harness disagrees with ours; debate over "is the agent good enough" | High | Med | Renegade eval is authoritative for go/no-go; vendor eval informs but does not gate | Architectural lead |
@@ -225,7 +225,7 @@ At every off-ramp: substrate is Renegade-owned and operational. Vendor exit does
 - Is the **6–9 month auth unification timeline** realistic given scope, or should we descope to "Auth0 for canonical surfaces only" initially and leave Cosmos+old-AH on Keycloak?
 - Have we **briefed legal** on agentic decisions in regulated workflows? When do they formally engage?
 - What's the **eval dataset** — synthetic, replay of historical decisions, or both? Who builds and maintains it?
-- Are there **comparable insurtech implementations** we should reference for sanity-checking our timeline and risk model? (See [[zero-touch/feasibility-analysis]].)
+- Are there **comparable insurtech implementations** we should reference for sanity-checking our timeline and risk model? (See [[feasibility-analysis]].)
 - Should the **vendor SOW** include a **"canary agent"** clause — a low-stakes agent in production for 30 days before any high-stakes agent ships?
 
 ## Decisions log

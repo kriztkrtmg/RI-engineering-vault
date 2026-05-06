@@ -77,22 +77,22 @@ Priority order set by business on 2026-05-04. W-09 Transition is a sub-workflow 
 
 ## Full Workflow Inventory
 
-| Biz # | ID | Workflow | Pipeline | Criticality | SOW/BRD | Agentic Target | Status |
-|---|---|---|---|---|---|---|---|
-| #1 | W-02 | [[w-02-renewal-workflow\|Renewal Workflow]] | service | 🔴 Critical | SOW-2 🔄 in progress | ≥70% | **In build** |
-| #1 sub | W-01 | [[w-01-carrier-non-renewal-workflow\|Carrier Non-Renewal]] | service | 🔴 Critical | SOW-1 ✅ complete | 100% | **LIVE** |
-| #2 | W-04 | [[w-04-intake-workflow\|Intake Workflow]] | shared | 🔴 Critical | BRD needed | ≥70% | BRD required |
-| #3 | W-08 | [[w-08-endorsement-workflow\|Endorsement Workflow]] | service | 🔴 Critical | BRD needed | ≥70% | BRD required |
-| #4 | W-11 | [[w-11-cross-sell-workflow\|Cross-sell / Winback / Nurturing]] | bridge | 🟠 High | BRD needed | ≥60% | BRD required |
-| #5 | W-03 | [[w-03-quoting-workflow\|Quoting Workflow]] | shared | 🔴 Critical | BRD needed | ≥70% | BRD required |
-| #6 | W-13 | [[w-13-submission-workflow\|Submission Workflow]] | service | 🟠 High | BRD needed | ≥70% | BRD required |
-| #7 | W-05 | [[w-05-proposal-workflow\|Proposal Workflow]] | shared | 🟠 High | BRD needed | ≥70% | BRD required |
-| #8 | W-10 | [[w-10-retention-workflow\|Retention Workflow]] | service | 🟡 Medium | BRD needed | ≥60% | BRD required |
-| #9 | W-14 | [[w-14-download-workflow\|Download Workflow]] | service | 🟠 High | BRD needed | ≥70% | BRD required |
-| #10 | W-06 | [[w-06-bind-payment-workflow\|Bind + Payment Workflow]] | shared | 🟠 High | BRD needed | ≥70% | BRD required |
-| #11 | W-12 | [[w-12-commission-workflow\|Commission Workflow]] | service | 🟢 Lower | BRD needed | ≥60% | BRD required |
-| — | W-07 | [[w-07-onboarding-workflow\|Onboarding (Welcome Sequence)]] | bridge | 🟢 Lower | Comms-driven | N/A | Handled by Comms Agent |
-| sub | W-09 | [[w-09-transition-coordinator-workflow\|Transition Coordinator]] | bridge | 🟡 Sub-wf | BRD needed | ≥60% | Sub-workflow of W-02 |
+| Biz #  | ID   | Workflow                                                         | Pipeline | Criticality | SOW/BRD              | Agentic Target | Status                 |     |
+| ------ | ---- | ---------------------------------------------------------------- | -------- | ----------- | -------------------- | -------------- | ---------------------- | --- |
+| #1     | W-02 | [[w-02-renewal-workflow\|Renewal Workflow]]                      | service  | 🔴 Critical | SOW-2 🔄 in progress | ≥70%           | **In build**           |     |
+| #1 sub | W-01 | [[w-01-carrier-non-renewal-workflow\|Carrier Non-Renewal]]       | service  | 🔴 Critical | SOW-1 ✅ complete     | 100%           | **LIVE**               |     |
+| #2     | W-04 | [[w-04-intake-workflow\|Intake Workflow]]                        | shared   | 🔴 Critical | BRD needed           | ≥70%           | BRD required           |     |
+| #3     | W-08 | [[w-08-endorsement-workflow\|Endorsement Workflow]]              | service  | 🔴 Critical | BRD needed           | ≥70%           | BRD required           |     |
+| #4     | W-11 | [[w-11-cross-sell-workflow\|Cross-sell / Winback / Nurturing]]   | bridge   | 🟠 High     | BRD needed           | ≥60%           | BRD required           |     |
+| #5     | W-03 | [[w-03-quoting-workflow\|Quoting Workflow]]                      | shared   | 🔴 Critical | BRD needed           | ≥70%           | BRD required           |     |
+| #6     | W-13 | [[w-13-submission-workflow\|Submission Workflow]]                | service  | 🟠 High     | BRD needed           | ≥70%           | BRD required           |     |
+| #7     | W-05 | [[w-05-proposal-workflow\|Proposal Workflow]]                    | shared   | 🟠 High     | BRD needed           | ≥70%           | BRD required           |     |
+| #8     | W-10 | [[w-10-retention-workflow\|Retention Workflow]]                  | service  | 🟡 Medium   | BRD needed           | ≥60%           | BRD required           |     |
+| #9     | W-14 | [[w-14-download-workflow\|Download Workflow]]                    | service  | 🟠 High     | BRD needed           | ≥70%           | BRD required           |     |
+| #10    | W-06 | [[w-06-bind-payment-workflow\|Bind + Payment Workflow]]          | shared   | 🟠 High     | BRD needed           | ≥70%           | BRD required           |     |
+| #11    | W-12 | [[w-12-commission-workflow\|Commission Workflow]]                | service  | 🟢 Lower    | BRD needed           | ≥60%           | BRD required           |     |
+| —      | W-07 | [[w-07-onboarding-workflow\|Onboarding (Welcome Sequence)]]      | bridge   | 🟢 Lower    | Comms-driven         | N/A            | Handled by Comms Agent |     |
+| sub    | W-09 | [[w-09-transition-coordinator-workflow\|Transition Coordinator]] | bridge   | 🟡 Sub-wf   | BRD needed           | ≥60%           | Sub-workflow of W-02   |     |
 
 ---
 
@@ -174,9 +174,9 @@ Prixa cannot build any workflow until the following Renegade substrates are read
 - [[adrs/adr-005-prixa-vendor-contract]] — Vendor contract, PROP program, IP boundaries
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — 4-tier agent taxonomy, interaction matrix
 - [[adrs/adr-007-renegade-platform-vision]] — Platform vision, architecture principles
-- [[zero-touch/workflow-design-decisions]] — 8 binding workflow architecture decisions
-- [[zero-touch/source-of-authority]] — Per-aggregate SoR ownership
-- [[zero-touch/canonical-events-v0]] — Event taxonomy
+- [[workflow-design-decisions]] — 8 binding workflow architecture decisions
+- [[source-of-authority]] — Per-aggregate SoR ownership
+- [[canonical-events-v0]] — Event taxonomy
 - [[services/athena]] — Data enrichment substrate
 - [[services/aria]] — Intelligence substrate, canonical read model
 - [[services/renegade-helix]] — Indexing Automation / carrier RPA

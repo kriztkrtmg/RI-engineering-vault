@@ -257,8 +257,8 @@ These govern how the agent inventory evolves:
 - [[adrs/adr-003-zero-touch-co-build-model]] — co-build model; vendor/Renegade boundary; KT ritual; phase gates
 - [[adrs/adr-004-canonical-domain-model]] — canonical domain model; event taxonomy; identity service; command router; source-of-authority matrix
 - [[adrs/adr-005-prixa-vendor-contract]] — Prixa MSA + SOW-1 + SOW-2; platform-agnostic mandate; PROP optimization program; design principles enforcement
-- [[zero-touch/canonical-events-v0]] — event taxonomy; trigger events for each Primary Agent
-- [[zero-touch/source-of-authority]] — per-aggregate SoR; what data each agent reads/writes and where
+- [[canonical-events-v0]] — event taxonomy; trigger events for each Primary Agent
+- [[source-of-authority]] — per-aggregate SoR; what data each agent reads/writes and where
 - [[services/athena]] — data enrichment substrate; the exclusive Fenris abstraction layer
 - [[services/aria]] — RAG intelligence substrate; decision-trace capture
 - [[services/kaleidoscope]] — document intelligence substrate

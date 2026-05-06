@@ -11,13 +11,13 @@ The vision lives at [[RENEGADE INSURANCE — ZERO-TOUCH CUSTOMER LIFECYCLE]]. Th
 
 ## Substrate specs
 
-- [[zero-touch/canonical-events-v0]] — canonical event taxonomy, payloads, transport
-- [[zero-touch/source-of-authority]] — per-aggregate system-of-record matrix
-- [[zero-touch/identity-resolution]] — master ID and cross-system crosswalk design
+- [[canonical-events-v0]] — canonical event taxonomy, payloads, transport
+- [[source-of-authority]] — per-aggregate system-of-record matrix
+- [[identity-resolution]] — master ID and cross-system crosswalk design
 
 ## Feasibility & engineering review material
 
-- [[zero-touch/feasibility-analysis]] — capacity, build-vs-buy, comparable precedent, sizing details, hiring gaps, regulatory touchpoints (companion to ADR-003 + ADR-004 for principal/senior brainstorm)
+- [[feasibility-analysis]] — capacity, build-vs-buy, comparable precedent, sizing details, hiring gaps, regulatory touchpoints (companion to ADR-003 + ADR-004 for principal/senior brainstorm)
 
 ## Knowledge-transfer notes
 

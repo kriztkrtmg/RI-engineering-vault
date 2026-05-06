@@ -236,7 +236,7 @@ When writing a BRD for any workflow, these decisions apply automatically:
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — agent taxonomy; all Primary Agents and Sub-agents
 - [[adrs/adr-004-canonical-domain-model]] — canonical event taxonomy; Event Orchestrator; ARIA read store
 - [[adrs/adr-005-prixa-vendor-contract]] — Communication Throttle; PROP optimization program; platform-agnostic mandate
-- [[zero-touch/canonical-events-v0]] — `policy.data.changed.v1` and other events that trigger workflow re-execution
-- [[zero-touch/source-of-authority]] — per-aggregate ownership matrix; account vs. policy scope
+- [[canonical-events-v0]] — `policy.data.changed.v1` and other events that trigger workflow re-execution
+- [[source-of-authority]] — per-aggregate ownership matrix; account vs. policy scope
 - [[services/renegade-helix]] — Indexing Automation; Decision 4 depends on Helix → CRM → canonical event chain
 - [[services/aria]] — canonical account read model; AI Receptionist reads ARIA

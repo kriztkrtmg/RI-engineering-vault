@@ -204,7 +204,7 @@ Auto-close: Return premium confirmed received; or maximum follow-up reached
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Transition Coordinator classification
-- [[zero-touch/workflow-design-decisions]] — Decision 5 (agency model — bind orders, not binding)
+- [[workflow-design-decisions]] — Decision 5 (agency model — bind orders, not binding)
 - [[renegade_roadmap/zero-touch-workflows/w-01-carrier-non-renewal]] — Non-renewal trigger
 - [[renegade_roadmap/zero-touch-workflows/w-02-renewal-workflow]] — Renewal remarket trigger
 - [[renegade_roadmap/zero-touch-workflows/w-06-bind-payment-workflow]] — New policy bind (prerequisite)

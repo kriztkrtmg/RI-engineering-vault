@@ -367,7 +367,7 @@ Step G7: Prospect disengages (opts out or 12 months with no engagement)
 
 ## Account vs. Policy Scoping
 
-Per [[zero-touch/workflow-design-decisions]] Decision 2:
+Per [[workflow-design-decisions]] Decision 2:
 - Cross-sell recommendations are **account-level** (what coverage does this customer need across all their policies)
 - But the resulting **new policy** will be a separate policy-scoped workflow instance (W-04 → W-03 → W-05 → W-06)
 - Cross-sell suppression is **account-scoped** (one claim on one policy suppresses cross-sell across all)
@@ -429,7 +429,7 @@ Per [[zero-touch/workflow-design-decisions]] Decision 2:
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Cross-sell Agent classification; Data Enrichment Bots
 - [[adrs/adr-007-renegade-platform-vision]] — 2.5x policies/customer KPI
-- [[zero-touch/workflow-design-decisions]] — Decision 2 (account-scope for cross-sell suppression)
+- [[workflow-design-decisions]] — Decision 2 (account-scope for cross-sell suppression)
 - [[services/athena]] — Cross-sell propensity, life event detection
 - [[services/aria]] — Account model, analytics
 - [[renegade_roadmap/zero-touch-workflows/w-10-retention-workflow]] — Suppression events

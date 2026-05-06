@@ -332,7 +332,7 @@ The Quoting Agent itself does not send customer communications directly. All cus
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — Quoting Agent classification; Carrier Parser Bot, Comparison Engine
-- [[zero-touch/workflow-design-decisions]] — Decision 4 (Helix/event coupling), Decision 5 (Renegade is agency — submits, not binds)
+- [[workflow-design-decisions]] — Decision 4 (Helix/event coupling), Decision 5 (Renegade is agency — submits, not binds)
 - [[services/athena]] — Carrier appetite, risk scoring
 - [[services/renegade-helix]] — Portal RPA
 - [[services/kaleidoscope]] — Coverage gap analysis

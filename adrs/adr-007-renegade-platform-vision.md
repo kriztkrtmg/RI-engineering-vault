@@ -228,8 +228,8 @@ Future architectural decisions should reference this ADR when:
 | [[adrs/adr-004-canonical-domain-model]] | Operationalizes the CRM consolidation arc — Option C, event spine, canonical read store |
 | [[adrs/adr-005-prixa-vendor-contract]] | Operationalizes the outsourcing model — SOW structure, IP ownership, PROP program |
 | [[adrs/adr-006-agentic-workflow-agent-classification]] | Operationalizes the agent taxonomy — 4-tier classification, interaction matrix, build ownership |
-| [[zero-touch/workflow-design-decisions]] | Operationalizes agent runtime behavior — selective re-execution, versioning, mini-workflows |
-| [[zero-touch/source-of-authority]] | Operationalizes system-of-record — per-aggregate ownership matrix |
+| [[workflow-design-decisions]] | Operationalizes agent runtime behavior — selective re-execution, versioning, mini-workflows |
+| [[source-of-authority]] | Operationalizes system-of-record — per-aggregate ownership matrix |
 
 ADR-007 is the "why all of the above." The others are "how."
 
@@ -242,8 +242,8 @@ ADR-007 is the "why all of the above." The others are "how."
 - [[adrs/adr-004-canonical-domain-model]] — canonical domain model; event taxonomy; ARIA substrate
 - [[adrs/adr-005-prixa-vendor-contract]] — vendor contract structure; PROP; IP boundaries
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — 4-tier agent taxonomy; interaction matrix
-- [[zero-touch/workflow-design-decisions]] — 8 binding architectural decisions for all workflow BRDs
-- [[zero-touch/source-of-authority]] — aggregate ownership matrix
+- [[workflow-design-decisions]] — 8 binding architectural decisions for all workflow BRDs
+- [[source-of-authority]] — aggregate ownership matrix
 - [[services/aria]] — canonical account read model; RAG substrate; decision-trace capture layer
 - [[services/athena]] — Fenris abstraction; risk scoring; cross-sell intelligence
 - [[services/kaleidoscope]] — policy document intelligence

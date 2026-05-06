@@ -237,7 +237,7 @@ Step E2: Close W-01 instance
 ## References
 
 - [[adrs/adr-006-agentic-workflow-agent-classification]] — W-01 classification as sub-workflow of Renewal Agent
-- [[zero-touch/workflow-design-decisions]] — Decision 4 (Helix → CRM → canonical event), Decision 6 (mini-workflows)
+- [[workflow-design-decisions]] — Decision 4 (Helix → CRM → canonical event), Decision 6 (mini-workflows)
 - [[services/renegade-helix]] — Non-renewal notice detection
 - [[renegade_roadmap/zero-touch-workflows/w-02-renewal-workflow]] — Parent workflow
 - [[renegade_roadmap/zero-touch-workflows/w-03-quoting-workflow]] — Remarket path
