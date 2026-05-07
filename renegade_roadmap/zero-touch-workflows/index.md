@@ -16,6 +16,9 @@ Canonical index of all agentic lifecycle workflows for the Renegade Zero-Touch C
 > [!important] Two master pipelines govern all 14 workflows
 > See [[master-pipeline-overview]] before reading individual workflow specs. Sales pipeline (W-04 → W-03 → W-05 → W-06 → W-07) owns revenue acquisition. Service pipeline (W-02, W-01, W-08, W-10, W-12, W-13 Submission, W-14 Download) owns revenue retention and expansion. W-03, W-04, W-05, W-06 are shared; W-07, W-09, W-11 are bridges.
 
+> [!note] API architecture brainstorm
+> See [[api-architecture]] for the proposed 16-API capability-oriented catalog, the Source-of-Authority runtime registry, the callback URL pattern for opaque writes, and the **Agency Settings API** that solves the rigid-scoring problem. Status: draft — open engineering and product questions in Section 11.
+
 ---
 
 ## What "Agentic %" Means
