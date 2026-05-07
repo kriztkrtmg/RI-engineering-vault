@@ -485,12 +485,102 @@ Both engineering and product questions must be resolved before this brainstorm g
 ## Next Steps
 
 1. Resolve open questions in Section 11 (engineering review + product review)
-2. Promote settled portions of this brainstorm to:
+2. **Reconcile with the Architecture Review (Appendix A)** — the review challenges several Sections (3, 6, 7, 9) and most of the open questions. Pick winners explicitly before this graduates to ADR.
+3. Promote settled portions of this brainstorm to:
    - **ADR-008** (proposed): "API architecture — capability-oriented surface, SoA registry, callback URL pattern, Agency Settings as first-class capability"
-   - Update [[contracts/prixa-agentic-solutions-contract]] Exhibit C from 8 APIs to ~16 (decomposition + new surfaces)
-   - Update [[zero-touch/source-of-authority]] to add the runtime API specification
-3. Renegade engineering builds the three architectural prerequisites in Section 9 before vendor work starts on the Sprint 1 trio (W-02, W-04, W-08)
-4. Once ADR-008 is accepted, Prixa is free to depend on these surfaces in their Tech Specs
+   - Update [[contracts/prixa-agentic-solutions-contract]] Exhibit C (final API count depends on Appendix A reconciliation — likely 14 not 16)
+   - Update [[zero-touch/source-of-authority]] to add the runtime API specification (or keep it doc-only per Appendix A recommendation)
+4. Renegade engineering builds the architectural prerequisites in Section 9 before vendor work starts on the Sprint 1 trio (W-02, W-04, W-08) — but see Appendix A "Sequencing Concern" for whether Sprint 1 May 2026 start is realistic
+5. Once ADR-008 is accepted, Prixa is free to depend on these surfaces in their Tech Specs
+
+---
+
+## Appendix A — Architecture Review (2026-05-07)
+
+This appendix preserves the review by `renegade:architect` performed before any implementation. It exists deliberately alongside the original brainstorm so decisions can be made by picking winners explicitly rather than silently overwriting. Conflicts between the body of the doc and this appendix are intentional and should be reconciled in the path to ADR-008.
+
+### A.1 Strengths (what the review affirmed)
+
+- The three-tier read/write separation (ARIA reads → Command Router writes → events back to projections) is architecturally sound.
+- The "no backend names in vendor code" mandate backed by material breach (ADR-005 §3.1 / contract §3.2) is unusually rigorous and the right enforcement lever.
+- The three-approach taxonomy in Section 2 (smart router / SoA hint / callback URL) correctly identifies the problem space.
+- Agency Settings as a first-class API is the right call. BRD-W02's 10 configurable scoring categories with state×LOB overrides cannot live in workflow code.
+- Section 8 API matrix is genuinely useful pre-work.
+
+### A.2 Gaps the review identified
+
+**G1. ARIA's current reality does not support the proposed contract.** `services/aria.md` shows ARIA today has `policy_embeddings`, `policy_reporting`, `aria_sessions`, `opportunity_embeddings` and six **hourly** matviews — populated by a 1-hour scheduled Salesforce sync. There are no `canonical_*` projection tables. `GET /aria/v1/account/{account_id}` and `GET /aria/v1/policy/{policy_id}` (proposed in §5) do not exist. ADR-004 sequences these in Sprint 2 and is still status `proposed` — no one has accepted it. §9 calls ARIA API a "Sprint 0 prerequisite" but there is no mechanism today that will produce those projections before Sprint 1 starts in May 2026.
+
+**G2. The Cosmos sunset creates an unresolved SoA hole.** Per the Cosmos discontinuation note, Party/Insured and Vehicle/Asset have no current SoA. W-02 renewal scoring depends on Party (driver factor) and Vehicle/Asset (property data). The Command Router cannot route Party writes if there is no SoA for Party. **This is the highest-severity unresolved architectural decision in the entire system** — it is a load-bearing gap, not a product question.
+
+**G3. Eventual consistency cannot be left as an open question.** Section 11.1 #2 leaves read-after-write consistency open. Decision 1 (selective re-execution in `workflow-design-decisions.md`) implicitly assumes seconds-scale read-after-write. ARIA's actual sync cadence today is hourly. The agent will re-read stale data after every write and score against pre-mutation premium. This must be a hard contract — either fix the projection infrastructure to be event-driven (not hourly cron) or have agents await the canonical event before re-execution.
+
+**G4. The SoA Registry runtime API is over-exposed.** Section 3 proposes `/soa/v1/registry` and `/soa/v1/resolve` as agent-callable APIs. But the only entity that needs runtime SoA resolution is the Command Router, which is Renegade-internal. Webhook subscriptions are bridge-delivered (per ADR-005 §3.5) so agents do not need to know event topics. The doc exposes a registry that has no legitimate consumer outside Renegade.
+
+**G5. Settings cross-validation is entirely absent.** Section 4 specifies hierarchical resolution but not invariant validation. Agencies can configure: Tier 1 = fully autonomous AND require approval for all Tier 1 renewals AND set a 25% high price threshold that forces a High Touch minimum. These three combine into a logical contradiction. The schema endpoint validates individual fields, not the resolved settings object as a whole.
+
+**G6. No cron / scheduler API.** W-02 is triggered by `policy.renewal.window.opened.v1`. Canonical events doc says this is fired by "cron job that scans canonical_policy for upcoming expirations." But canonical_policy doesn't exist (G1) and the cron mechanism — scan frequency, fan-out, deduplication across agencies, LOB-specific lead times (60 personal / 90 commercial / 120 specialty) — is unspecified. This is the trigger for Renegade's #1 critical workflow.
+
+**G7. Custom scoring factors have no runtime model.** BRD-W02 §8.3 lets agencies define custom factors referencing arbitrary fields on policy/account. There is no schema-discovery endpoint, no formula validator, no field registry. Compliance risk is real (agencies could create discriminatory factors), and the runtime execution path (where does the field value come from? how does it compose with the configured weight?) is unspecified.
+
+### A.3 Risks identified
+
+**R1. Command URL Bundle (§7) is unmanageable at 60-day workflow scale.** Pre-issuing 7+ URLs at workflow entry (W-02 has multi-phase mutations across 60 days × 60K policies × multiple agencies) requires a bespoke URL state machine that the server must maintain per-instance. This is "Temporal's checkpoint model reimplemented as a bespoke URL registry, without Temporal's tested replay, fault tolerance, and debugging tooling." The bundle pattern is well-suited to one-shot decisions; it is not well-suited to multi-phase 60-day workflows.
+
+**R2. Callback URL as 60-day bearer token is high-risk in regulatory context.** A URL valid for 60 days, transmitted in webhook payloads, that authorizes state mutations (tier assignment, bind orders) is an attractive attack target. Insurance is subject to state DOI examination. An examiner asking "prove this bind order was issued by the authorized agent and not a leaked URL" cannot be answered cleanly without both URL signing AND a correlated session token. §11.1 #12 ("JWT? HMAC? Includes scope?") cannot remain open — it must be a hard decision before any webhook payload shape ships.
+
+**R3. Agency Settings SoR is undecided.** §11.1 #13 "recommendation: dedicated service" is not a recommendation, it is an unresolved decision. If the default ends up "Salesforce custom metadata" (easiest), hierarchical 5-level resolution becomes a SOQL query that will hit governor limits. If it is a dedicated service, that is a greenfield build that must ship before Sprint 1 starts.
+
+**R4. ADR-004 sequences the Command Router in Sprint 3, but W-02 needs it in Sprint 1.** §9 lists Agency Settings, ARIA API, SoA Registry as Sprint 0 prerequisites, but does not list the Command Router. ADR-004 puts it 3 sprints out. Direct conflict with Sprint 1 W-02 target.
+
+### A.4 Simpler alternatives the review proposed
+
+**S1. Replace Command URL Bundle with workflow-scoped JWT + direct REST calls.** Keep the single callback URL for the initial event trigger. For subsequent mutations, issue a workflow-scoped JWT carrying `{workflow_id, agency_id, policy_id, permitted_capabilities[]}` as claims; the agent calls capability-oriented REST APIs directly; the Command Router validates the JWT on every call. This is the **Stripe / Twilio / Plaid pattern**: session-scoped auth + stable REST + server-side idempotency via `X-Idempotency-Key`. Vendor agnosticism comes from the API surface being backend-agnostic, not from URL opacity. Eliminates the bespoke URL state machine. Action-by-action audit logs remain clean.
+
+**S2. Remove `/soa/v1/` from Exhibit C.** Make it Renegade-internal. Command Router consults it; agents do not. Reduces Prixa-facing catalog by 1 API and eliminates an information leak about backend topology.
+
+**S3. Trace becomes a header (`X-Decision-Context`), not a standalone API.** Required on every API call. Renegade's gateway extracts and routes to Langfuse + decision-trace store. Eliminates a Prixa build obligation and an enforcement gap (if Prixa forgets to call Trace, no trace exists). Headers make tracing automatic.
+
+**S4. Merge Bind and Endorsement into Policy API as sub-resources.** `POST /policy/v1/{id}/bind` and `POST /policy/v1/{id}/endorsements`. Both are state transitions on Policy (SoR = SF). Saves two MCP adapter builds for Prixa, two versioning surfaces for Renegade. Aligns better with BIAN-style insurance API patterns. Brings catalog from ~16 down to ~14.
+
+### A.5 Sequencing concern
+
+Sprint 1 starts May 2026. Realistic state of prerequisites today:
+
+- ARIA has no canonical projection tables. Building them requires ADR-004 acceptance, `renegade-domain` library publication, and SF Platform Event bridges — at least 8–10 engineer-weeks.
+- Command Router does not exist. ADR-004 puts it in Sprint 3.
+- Agency Settings has no SoR decided, no data model, no service.
+- SoA Registry is a documentation artifact today.
+
+**None of these can realistically be delivered before May 2026.** Earliest architecturally sound Sprint 1 start: **late June or early July 2026**.
+
+**Smallest viable subset to unblock Sprint 1**:
+- ARIA `canonical_policy` and `canonical_account` projections only
+- Agency Settings v0 for W-02 scoring config only (agency-level category weights and autonomy rules — no state×LOB overrides for MVP)
+- Command Router v0 for `assignTier` and `scheduleComms` only
+- W-08 needs additionally: `requestEndorsement` on Command Router
+- W-04 needs additionally: `canonical_lead` projection (AgencyHeight adapter — 2 weeks behind W-02)
+
+### A.6 Recommended changes (concrete edits to make before ADR-008)
+
+| # | Change | Affects |
+|---|---|---|
+| C1 | Close §11.1 #2 with hard contract: "agents must await `policy.data.changed.v1` canonical event before re-execution" OR fix ARIA projection to be event-driven (not hourly cron) | §1, §5, §11 |
+| C2 | Replace Command URL Bundle with single-event callback + workflow-scoped JWT + direct REST for subsequent mutations | §7 (rewrite) |
+| C3 | Remove `/soa/v1/` from Exhibit C; mark as Renegade-internal | §3, §6 |
+| C4 | Merge Bind and Endorsement into Policy API as sub-resources | §6 |
+| C5 | Convert Trace from API to required header on every call | §6 |
+| C6 | Resolve Party/Insured and Vehicle/Asset SoA immediately — accept AH-Platform `identity` for Party; decide Vehicle now | §2, §9 |
+| C7 | Add cross-setting invariant validation to Agency Settings POST endpoint | §4 |
+| C8 | Add Scheduler API (or specify cron mechanism in BRD/ADR) | §6, §9 |
+| C9 | Close callback URL security model: HMAC URL (24-hr max TTL) AND workflow-scoped JWT both required for any mutation | §7, §11.1 #12 |
+
+### A.7 Net catalog after reconciliation
+
+If all of S1–S4 are accepted, the catalog goes from the brainstorm's ~16 to **~14 APIs**:
+- Drop: SoA Registry (S2), Trace (S3), Bind (S4 → folded), Endorsement (S4 → folded)
+- Add: Scheduler API (G6)
+- Other 13 APIs remain as currently catalogued in §6, with Bind and Endorsement now sub-resources of Policy
 
 ---
 
