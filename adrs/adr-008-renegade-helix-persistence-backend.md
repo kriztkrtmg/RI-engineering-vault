@@ -596,7 +596,7 @@ queue system should be evaluated.
 
 **Status:** OPEN — pending engineering input
 
-**Answer:**
+**Answer:** < 500 
 
 ---
 
@@ -637,7 +637,7 @@ point lookups, the index design can be simplified and the aggregation pipeline d
 
 **Status:** OPEN — pending engineering input
 
-**Answer:**
+**Answer:** NO 
 
 ---
 
@@ -656,7 +656,7 @@ infrastructure exists, the Postgres queue is the right pragmatic choice.
 
 **Status:** OPEN — pending engineering input
 
-**Answer:**
+**Answer:** There is KAFKA available as infra and could be considered for implementation
 
 ---
 
@@ -675,7 +675,7 @@ The answer to OQ-1 (job volume) materially affects this decision.
 
 **Status:** OPEN — pending engineering input
 
-**Answer:**
+**Answer:** Separate from ARIA
 
 ---
 
