@@ -229,11 +229,15 @@ Re-organize the API catalog by **business capability**, not by backend system. T
 
 ---
 
-## Section 7 — Callback URL Pattern for Event-Driven Decisions
+## Section 7 — Callback URL Pattern (with Command URL Bundles)
 
-For agent decisions triggered by external events (customer accepts proposal, AM overrides a recommendation, carrier sends a non-renewal notice, IVANS download arrives), the inbound webhook payload should include a **signed callback URL** that the agent POSTs its decision to.
+The callback URL pattern is the cleanest expression of "agent doesn't think about where to act." Instead of the agent deriving an entity ID, looking up the SoR, and constructing a write, the agent receives a URL and POSTs to it. The URL is the operation reference.
 
-### Webhook payload shape
+This pattern is the right default for **mutations and state transitions** in event-triggered workflows. For reads and sub-agent invocations, direct API calls remain better. See "Where direct API calls are still better" below.
+
+### Single callback URL — the simplest case
+
+For one-shot event-triggered decisions (customer accepts proposal, AM overrides a recommendation, carrier sends non-renewal notice, IVANS download arrives), the inbound webhook payload includes one signed callback URL plus a snapshot URL pair:
 
 ```json
 {
@@ -259,27 +263,69 @@ For agent decisions triggered by external events (customer accepts proposal, AM 
 }
 ```
 
+### Command URL bundle — the right default for multi-step workflows
+
+For workflows with several mutations across phases (W-02 Renewal: assign tier → trigger comms → request quotes → assemble proposal → schedule follow-up → bind), one callback URL is not enough. Issue a **bundle of pre-signed URLs at workflow entry**, one per legal mutation in the workflow's state machine:
+
+```json
+{
+  "event": "policy.renewal.window.opened.v1",
+  "subject": { "policy_id": "POL-12345", "...": "..." },
+  "context": {
+    "aria_snapshot_url": "...",
+    "settings_snapshot_url": "...",
+    "command_bundle": {
+      "assign_tier_url":           "https://api.renegade/cmd/cb-abc-1",
+      "trigger_remarket_url":      "https://api.renegade/cmd/cb-abc-2",
+      "schedule_communication_url":"https://api.renegade/cmd/cb-abc-3",
+      "escalate_am_url":           "https://api.renegade/cmd/cb-abc-4",
+      "request_quotes_url":        "https://api.renegade/cmd/cb-abc-5",
+      "assemble_proposal_url":     "https://api.renegade/cmd/cb-abc-6",
+      "submit_bind_order_url":     "https://api.renegade/cmd/cb-abc-7"
+    },
+    "bundle_expires_at": "2026-07-06T00:00:00Z"
+  },
+  "signature": "..."
+}
+```
+
+As the workflow advances to a new state, the server can issue **additional URLs** for newly legal actions and return them in the response to the prior callback POST. Each URL is single-purpose, capability-scoped, idempotent, and signed. The agent never derives "where to act" — it picks from the URLs it has.
+
+This is the **task token** pattern from Temporal and AWS Step Functions, applied to LangGraph nodes. Each node's transition options are pre-issued URLs.
+
 ### How the agent uses it
 
-1. Agent receives webhook.
-2. Agent fetches `aria_snapshot_url` for canonical state. Snapshot is point-in-time and frozen — workflow can rely on it for the duration of the decision.
-3. Agent fetches `settings_snapshot_url` once at workflow entry; locks in `settings_version` for the workflow instance lifetime (Decision 3).
-4. Agent reasons (LangGraph + LLM); produces a decision.
-5. Agent POSTs to `command_callback_url` with the chosen action from `callback_capabilities`.
-6. The Command Router behind the URL handles routing to SF/AH; the agent never knows which.
+1. Agent receives webhook with command bundle + snapshot URLs.
+2. Agent fetches `aria_snapshot_url` to load canonical state (frozen point-in-time snapshot).
+3. Agent fetches `settings_snapshot_url` once at workflow entry; locks `settings_version` for the workflow instance lifetime (Decision 3).
+4. Agent may make additional **direct API reads** during reasoning (Athena enrichment, segment benchmarks, decision-trace history) — see Section 5 ARIA Read API. Reads stay direct.
+5. Agent reasons (LangGraph + LLM); selects the next action.
+6. Agent POSTs to the corresponding URL from the bundle (e.g., `assign_tier_url`) with the action payload.
+7. Server validates capability + idempotency, routes via Command Router to the SoR, fires events, returns success + (optionally) additional URLs for newly legal next actions.
+8. Repeat steps 4–7 until workflow completes.
 
 ### Why this is the cleanest agnosticism expression
 
-- The agent doesn't reference an entity ID directly on writes — the URL is the entity reference.
-- The capabilities list constrains what the agent can do, server-side.
-- Idempotency is server-enforced — replaying the same callback POST returns the same outcome.
-- Migrations of where data lives don't break agents — the URL just routes differently.
-- For HITL-heavy workflows, the same callback URL can be invoked by the AM (when they review and approve) or by the agent (when autonomous), with no path divergence.
+- **Agent never references entity IDs on writes** — the URL is the entity reference.
+- **Capabilities are server-enforced** — invalid actions are impossible because no URL exists for them.
+- **Idempotency is automatic** — replaying the same URL POST returns the same outcome.
+- **Migrations don't break agents** — the URL routes differently when the SoR changes; the agent's code is untouched.
+- **HITL is path-uniform** — the same URL can be invoked by the AM (manual approval) or by the agent (autonomous), with no divergent code path.
+- **Audit trail is clean** — every URL invocation is logged with the workflow/agent context that produced it.
 
-### When NOT to use callback URLs
+### Where direct API calls are still better
 
-- Long-lived, multi-step workflows where the agent owns more state than a single decision (use Approach A direct API calls instead)
-- Background scans / cron-triggered work (the agent kicks off the workflow itself, no inbound event)
+The bundle pattern is for mutations. Direct API calls remain the right tool for:
+
+- **Reads** — `GET /aria/v1/...`, `GET /settings/v1/...`, `GET /soa/v1/...`. Reads are exploratory; agents need flexibility to query state. Wrapping every read in a callback URL adds complexity without value.
+- **Sub-agent invocations** — Communication Agent, Carrier Parser Bot, Comparison Engine, Coverflow Engine, Audit/Compliance Bot run inside Prixa's LangGraph as nodes. They are in-process steps, not state mutations on Renegade systems.
+- **Bulk operations** — W-13 book transfer processes hundreds of records; per-record URLs would be impractical. Bulk endpoints accept a batch and return a job handle.
+- **Athena enrichment** — read-only by definition (Athena does not write); direct REST.
+
+### When the bundle isn't sufficient
+
+- **Cron-initiated workflows** — the agent (or platform scheduler) initiates the workflow itself with no inbound event. Solution: the platform scheduler issues the initial bundle when starting the workflow instance, same shape as the webhook payload.
+- **Mid-workflow agent-initiated mutations** that weren't anticipated at entry — rare, but if needed, the agent can call `POST /cmd/v1/issue` with a desired capability + workflow context to request a new URL. The server validates against the workflow's current state and issues the URL only if legal.
 
 ---
 
