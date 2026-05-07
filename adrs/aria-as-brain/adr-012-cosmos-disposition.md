@@ -1,7 +1,8 @@
 ---
-title: ADR-012 Cosmos service disposition — freeze and migrate
+title: ADR-012 Cosmos service disposition — already deprecated
 status: accepted
 date: 2026-05-06
+revised: 2026-05-07
 deciders: parakram
 supersedes: 
 superseded_by: 
@@ -19,49 +20,49 @@ related_services:
   - "[[services/agencyheight-platform]]"
 ---
 
-# ADR-012: Cosmos service disposition — freeze and migrate
+# ADR-012: Cosmos service disposition — already deprecated
+
+> **Revised 2026-05-07.** Original disposition was "freeze + migrate." User clarified that **Cosmos is already deprecated and out of use** — there is no active data sitting in Cosmos awaiting migration. The disposition is therefore not a planned action but a recognition of current state.
 
 ## Context
 
-[[services/cosmos]] (CAPT — Contact, Account, Policy, Transaction) is the current authoritative source for Party (person/organization), Asset (vehicle/dwelling), Driver, and Coverage data. It is also dormant — 2 commits in the last 6 months — running on Java 11, Spring Boot 2.4. ADR-004 §6 punted on Cosmos's future ("either modernize or migrate-and-freeze").
+[[services/cosmos]] (CAPT — Contact, Account, Policy, Transaction) was historically the authoritative source for Party (person/organization), Asset (vehicle/dwelling), Driver, and Coverage data. It ran on Java 11, Spring Boot 2.4. As of 2026-05-07 the service is deprecated and out of active use; no live consumers depend on it; no live producers write to it.
 
-[[services/cosmos-schema]] (the library) was earlier proposed as the seed for `renegade-domain`. That direction is now superseded by `policy-submission/v1` (the JSON Schema family the team has already published for service-to-service communication). cosmos-schema-the-library is JVM-only and was never adopted broadly; it is sunset alongside the running Cosmos service.
+[[services/cosmos-schema]] (the library) was earlier proposed as the seed for `renegade-domain`. That direction is superseded by `policy-submission/v1` (the JSON Schema family the team has already published for service-to-service communication). cosmos-schema-the-library is JVM-only and was never adopted broadly; it is sunset alongside the running Cosmos service.
 
-The disposition decision is a hardstop for `canonical_asset` (vehicle + dwelling) at M8, because the canonical store needs an authoritative source.
+`canonical_party` / `canonical_asset` / `canonical_vehicle` / `canonical_dwelling` source from Salesforce (via `policy-submission/v1` wire payloads + VRNA objects) and AgencyHeight-Platform identity, not from Cosmos.
 
 ## Decision
 
-**Freeze the Cosmos running service. Migrate party / asset / vehicle / dwelling data into ARIA's canonical store. Sunset the running Cosmos service.**
+**Cosmos service is already deprecated. No migration project is needed.** Mark the service as decommissioned in the service inventory; archive the repo; remove from active monitoring.
 
-cosmos-schema-the-library is also sunset; the JSON Schema wire format family supersedes it.
+cosmos-schema-the-library is sunset; the JSON Schema wire-format family supersedes it.
 
 ## Rationale
 
-- **Cosmos-the-service is dormant.** Modernizing it (Java 11→17, Spring Boot 2.4→3.x, drop legacy carrier JSONB blobs in place) costs ~2 FTE for Q3–Q4. Migrating its data into ARIA costs less and consolidates the canonical store under one team.
-- **Two canonical-ish stores is worse than one.** If Cosmos modernizes and stays as Party/Asset SoR, ARIA still has to project from it. The canonical store now has two upstream sources of truth for the same aggregates, plus the SF/AH dependencies. Single-store consolidation is operationally simpler.
-- **Legacy carrier JSONB blobs (`safeco_jb`, `mercury_jb`, `encompass_jb`)** on the `dwell` entity must be dropped regardless of disposition. Migrating those out of Cosmos is the same work whether the service stays or sunsets.
-- **The schema library was never the contract.** `cosmos-schema` published only JVM JARs; consumers were limited to Cosmos itself. The `policy-submission/v1` JSON Schema family is what services actually use today. Investing more in cosmos-schema is wasted effort.
-- **Cosmos modernization fights the program goal.** The ARIA-as-Brain charter ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter]]) consolidates intelligence and read substrate under ARIA. Reviving a dormant service to keep it as a peer SoR is the opposite direction.
+- **Cosmos is already out of use.** No live producers, no live consumers; nothing to migrate. The earlier "freeze + migrate" framing assumed live data; that assumption is wrong as of 2026-05-07.
+- **The schema library was never the contract.** `cosmos-schema` published only JVM JARs; consumers were limited to Cosmos itself. The `policy-submission/v1` JSON Schema family is what services actually use today.
+- **Cosmos modernization is irrelevant** — the ARIA-as-Brain charter ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter]]) consolidates intelligence and read substrate under ARIA. Reviving a deprecated service has no benefit.
 
 ## Implementation
 
-| Phase | Action |
-|---|---|
-| Phase A (M1–M3) | Disposition ADR finalized (this document); stakeholders notified; freeze enforced at PR-review for Cosmos repo. Plan migration approach against `policy-submission/v1` and canonical aggregates. |
-| Phase B (M4–M6) | Migration executed. `canonical_party` (the parts owned by Cosmos), `canonical_asset` (vehicle), `canonical_asset` (dwelling), `canonical_driver` populated from Cosmos via one-time hydration plus 5-min reconciler during transition. Parity checker validates fidelity. Carrier JSONB blobs dropped during transit; only structured fields preserved. |
-| Phase C (M7–M9) | Cosmos service decommissioned. ARIA-canonical is the SoR for Party / Asset / Driver. Read paths cut over. Cosmos repo archived. |
+The "migration" reduces to administrative cleanup:
 
-Specific tooling for migration (one-time hydration script, parity checker, decommission steps) is determined at build time, not in this ADR.
+| Action | Owner |
+|---|---|
+| Mark Cosmos service status `deprecated` in service inventory ([[services/cosmos]]) | Service-note maintainer |
+| Archive Cosmos repo on GitHub (read-only) | Cosmos repo owner |
+| Remove Cosmos from active monitoring / dashboards / alerting | Ops |
+| Confirm zero outstanding consumer references | All teams (audit) |
+
+`canonical_party` / `canonical_asset` / `canonical_vehicle` / `canonical_dwelling` data flows from Salesforce (`policy-submission/v1` payloads + VRNA objects) and AgencyHeight-Platform identity, per [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013]].
 
 ## Consequences
 
-- **One fewer service to operate.** Java 11 / SB 2.4 stack stops being a security and maintenance liability.
-- **`canonical_asset` timeline holds at M8** because Phase B executes the migration.
-- **cosmos-schema library users** (currently Cosmos itself) need to be migrated to the JSON Schema codegen path. Low impact since adoption was narrow.
-- **Cosmos-team capacity freed** — those engineers can be redirected (or off-boarded) once the migration completes.
-- **Risk: data loss during transit.** Mitigation: parity checker compares ARIA canonical against Cosmos truth for the migration window; cutover only after parity holds for 30 days; reversibility via event replay.
-- **Risk: undiscovered consumers of Cosmos data.** Mitigation: enumerate Cosmos's current read paths in Phase A; communicate the freeze widely; provide ARIA-canonical equivalents before decommission.
-- **Risk: legacy carrier JSONB still needed by some carrier integration.** Mitigation: audit Cosmos's `safeco_jb` / `mercury_jb` / `encompass_jb` references in Phase A; if active consumer found, treat as a separate migration.
+- **No migration project.** Phase A and B don't carry a Cosmos workstream.
+- **`canonical_asset` timeline simplifies** — sourced from SF directly; not blocked on Cosmos disposition.
+- **One fewer service in the active inventory.** Service note and platform docs updated to reflect deprecation.
+- **Risk: undiscovered Cosmos dependency surfaces.** Mitigation: cross-team audit during Phase A; if a live consumer is found, address that consumer's path off Cosmos as a one-off, not as a program-blocking issue.
 
 ## References
 
@@ -78,3 +79,4 @@ Specific tooling for migration (one-time hydration script, parity checker, decom
 | Date | Decision | Recorded by |
 |---|---|---|
 | 2026-05-06 | Freeze + migrate option chosen over modernize-and-keep or defer-to-Phase-B | parakram |
+| 2026-05-07 | Revised: Cosmos already deprecated and out of use; no migration project needed; reduce to administrative cleanup (mark service deprecated, archive repo, remove from monitoring) | parakram |

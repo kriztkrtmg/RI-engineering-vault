@@ -2,6 +2,7 @@
 title: ADR-014 ARIA agent surface — events primary, queries secondary
 status: accepted
 date: 2026-05-06
+revised: 2026-05-07
 deciders: parakram
 supersedes: 
 superseded_by: 
@@ -53,7 +54,7 @@ The choice between REST, GraphQL, both, or another protocol for the request/resp
 
 ### MCP server expansion — intent-shaped tools
 
-Existing 7 tools + `run_sql` analytics escape hatch are preserved. New intent-shaped tools added as a separate set:
+Existing 7 tools + `run_sql` analytics escape hatch are preserved. New intent-shaped workflow-agent tools added as a separate set:
 
 - `find_renewal_candidates(agency_id, days_ahead)`
 - `summarize_party(renegade_party_id)`
@@ -63,12 +64,62 @@ Existing 7 tools + `run_sql` analytics escape hatch are preserved. New intent-sh
 
 Per-aggregate CRUD-style MCP tools (`get_policy`, `list_endorsements`) are explicitly avoided — they explode the surface and force the LLM to plan multi-step joins itself. Intent-shaped tools encode the join.
 
-### Auth / scope narrowing
+### Analytics Agent — agency-scoped MCP for trends, drilldowns, time-travel (added 2026-05-07)
 
-- **Application-layer scope narrowing**, not database-layer row-level security. Compound vendor-agent scopes (one agent acting across multiple agencies) don't map cleanly to per-connection DB session variables.
-- AH-Platform's tenant `agencyId` is translated by the adapter into the canonical agency ID; downstream queries operate on canonical IDs only.
-- Vendor agent identities (e.g., Prixa) get scoped credentials with explicit agency-set claims; the gateway enforces scope on every read and stream subscription.
-- Final shape of the tenancy claims (single agency vs multi-agency arrays) is an open question for the engineering meeting (master plan Q15).
+A first-class consumer persona on top of ARIA's surface, distinct from the workflow-agent fleet (Renewal, Endorsement, etc.). The Analytics Agent is exposed via MCP tools that an SF agency / agent uses to explore *their own* data through natural language. Workflow agents are decision-makers; the Analytics Agent is an analytical assistant — it only reads.
+
+**Capabilities:**
+
+- **Trends** — time-series rollups over canonical aggregates (renewals/month, bind rate by carrier YoY, premium delta cohort analysis, retention save rate by branch). Backed by matviews extended in Phase A + the canonical store's `*_history` tables.
+- **Drilldowns** — agency rollup → branch → producer → policy → coverage. Pivots on dimensions the user picks (LOB, carrier, age cohort, claim history).
+- **Time-travel analytics** — "show me how renewal pipeline looked 90 days ago vs today." Bi-temporal head + history projection means as-of analytical queries are indexed seeks, not reconstructed from events.
+- **RAG over analytics** — natural-language queries return narrated insight ("Your auto book is 12% over benchmark on premium increase; the top driver is three carriers raising rates 8–14% on properties built before 1980 in your CO branches"). Backed by `customer_profile_embeddings` + `carrier_appetite_embeddings` (Phase B) + canonical analytics matviews.
+
+**MCP tool set:** `analytics_trend(metric, dimension, time_range)`, `analytics_drilldown(rollup, dimension, filters)`, `analytics_compare(period_a, period_b, metric)`, `analytics_explain(observation)`, `analytics_natural_language(question)`. Each tool is **strictly agency-scoped** — the JWT carries the caller's `aria_agency` claim(s); the tool's first action is scope narrowing; no tool returns cross-agency data.
+
+**Different from workflow agents:**
+- *Read-only.* Workflow agents take actions via the command router; the Analytics Agent never writes.
+- *Different latency budget.* Analytical queries can take seconds; workflow reads cannot.
+- *Different consumer.* Humans + agency-internal AI assistants vs vendor-built workflow agents.
+
+### Authorization — agency / agent scope narrowing on every read path
+
+**Salesforce agencies / agents must access only their own data through the canonical surface — every read, every RAG retrieval, every Analytics Agent query.** This applies to humans in browsers, vendor workflow agents, and internal agents alike.
+
+**Identity flow:**
+
+```
+SF User (agency / agent)         Auth0 (federated via SAML)        ARIA gateway
+─────────────────────             ─────────────────────             ─────────────
+SF.User.Id           ──crosswalk──► Auth0.sub        ──JWT claims──► aria_agency  = canonical_agency.aggregate_id
+SF.User.AgencyId     ──crosswalk──► canonical_producer.aggregate_id  aria_branch  = ...
+                                                                     aria_producer = canonical_producer.aggregate_id
+```
+
+The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and is bootstrapped from existing SF User → Auth0 sub mappings. Once the user's JWT lands at the gateway, scope claims are canonical IDs, never SF IDs.
+
+**Five enforcement points (every read path):**
+
+1. **Canonical reads (REST / GraphQL)** — gateway middleware applies `WHERE agency_id IN (:aria_agency)` to every canonical query before SQL hits the store. No bypass; cross-agency reads return 0 rows.
+2. **RAG retrieval** — embedding search filters by `agency_id` BEFORE vector similarity (pgvector 0.7+ pushes the predicate into HNSW traversal). Cross-agency vectors are never returned.
+3. **Analytics Agent MCP tools** — first action of every tool is `narrow_scope(jwt) → agency_set`; every downstream query and matview read filters on this set. No tool exposes cross-agency totals or distributions.
+4. **Event subscriptions (SSE)** — gateway-fronted streams filter the consumer output by `aggregate.subject.agency_id ∈ aria_agency` before emitting on the consumer's connection. Vendor agents cannot subscribe to a firehose without agency-scoping.
+5. **Decision-trace reads** — same scope narrowing applies; an agent reviewing its own decisions sees only decisions made on subjects in its scope.
+
+**Application-layer enforcement, not database-layer RLS** — compound vendor-agent scopes (one agent acting across multiple agencies they're authorized for) don't map cleanly to per-connection DB session variables, and debugging silent denies through the analytical store + vector indexes is operationally costly. Application-layer enforcement keeps the policy explicit and auditable.
+
+**Audit:** every gateway request writes a row to `gateway_access_log` (caller, claims used, query shape, result row count, timestamp). Decision-trace reads write `decision_read_log`. Compliance can answer "did Agency X ever see Agency Y's data?" with a single query.
+
+**Agent identity types:**
+
+| Caller | Auth flow | Scope claim shape |
+|---|---|---|
+| SF agency user (human, browser) | Auth0 SAML federation | `aria_agency = single value` |
+| SF agent / producer (human, sub-agency) | Auth0 SAML federation | `aria_agency` + `aria_branch` + `aria_producer` |
+| Vendor workflow agent (e.g. Prixa, machine) | Auth0 client_credentials | `aria_agency = array` (multi-agency operation is normal) |
+| Internal Renegade agent (machine) | Auth0 client_credentials | broader scope possible; every read still trace-logged |
+
+**Tenant-blind data:** `canonical_party` (the human-as-individual) is shared across agencies — one person can be insured at multiple agencies. The `canonical_account` join is what tenant-scopes; an account belongs to one agency. Agents reading `canonical_party` directly get only attributes; to see policies they must traverse account → policy under scope.
 
 ## Rationale
 
@@ -116,3 +167,5 @@ These flow through to the engineering meeting (master plan questions 4, 13, 15):
 | 2026-05-06 | Wire-schema family hybrid: `policy-submission/v1` + planned `endorsement-event/v1` + `claim-event/v1`; everything else as canonical events | parakram |
 | 2026-05-06 | MCP intent-shaped tools, not CRUD | parakram |
 | 2026-05-06 | Application-layer scope narrowing chosen over Postgres RLS | parakram |
+| 2026-05-07 | Analytics Agent persona added — agency-scoped MCP for trends / drilldowns / time-travel / RAG-narrated insight; distinct from workflow agents | parakram |
+| 2026-05-07 | Authorization formalized — 5 enforcement points (canonical reads, RAG, Analytics Agent tools, SSE subs, decision-trace) on every read path; SF user → Auth0 SAML → canonical-ID JWT claims | parakram |

@@ -11,6 +11,9 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms]]"
   - "[[adrs/aria-as-brain/adr-014-aria-agent-surface]]"
   - "[[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention]]"
+  - "[[adrs/aria-as-brain/adr-016-analytics-agent-and-authorization]]"
+related_proposals:
+  - "[[services/plans/aria-as-brain/engineering-meeting-tech-proposal]]"
 related_services:
   - "[[services/aria]]"
   - "[[services/agencyheight-platform]]"
@@ -27,9 +30,10 @@ predecessor_adrs:
 > **Status:** Approved 2026-05-06 by parakram
 > **Owner:** parakram
 > **Horizon:** 12 months (M0 = May 2026, M12 = May 2027)
-> **Companion ADRs:** [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011 charter]] · [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012 cosmos]] · [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013 sync]] · [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014 surface]] · [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention|ADR-015 trace]]
+> **Companion ADRs:** [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011 charter]] · [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012 cosmos]] · [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013 sync]] · [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014 surface]] · [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention|ADR-015 trace]] · [[adrs/aria-as-brain/adr-016-analytics-agent-and-authorization|ADR-016 analytics+auth]]
+> **Engineering meeting proposal:** [[services/plans/aria-as-brain/engineering-meeting-tech-proposal]]
 
----
+
 
 ## Context
 
@@ -62,7 +66,7 @@ User revealed 2026-05-06 that the team has already published a standardized inte
 
 The wire payload marshals *into* the canonical store via decomposition and *out of* it via recomposition. The store shape is independent; it can denormalize, partition, embed JSONB metadata, carry bi-temporal columns wherever ARIA's read patterns benefit — as long as the wire round-trips losslessly.
 
-**SF data does not get housed inside the Cosmos service.** Separate question from any schema library. Cosmos-the-service is dormant (2 commits / 6mo, Java 11, SB 2.4); making it the home for SF projections wakes up a service we're trying to sunset. SF data flows: SF CDC → MSK → ARIA projector → ARIA's purpose-built canonical store.
+**Cosmos is deprecated and out of use** (confirmed 2026-05-07). No live data sitting in Cosmos awaiting migration. ADR-012 remains as a record but the disposition is effectively complete — Cosmos service is gone from the active source-system list. canonical_party / canonical_asset / canonical_vehicle / canonical_dwelling now project from Salesforce (via `policy-submission/v1` payloads + VRNA objects) and AgencyHeight-Platform identity. Three source systems, not four: SF, AH-Platform, AH-legacy.
 
 ### What the wire schema covers vs what's missing
 
@@ -134,14 +138,14 @@ Whether each concern is its own deployable or a module inside one process is a d
 
 Researched 2026-05-06. Three independent budgets, not one:
 
-| Surface | Enterprise limit | What it costs | How we use it |
-|---|---|---|---|
-| REST/SOAP API | ~300K calls/day | every API call | on-demand stateful reads, hourly admin/audit jobs |
-| **Bulk API 2.0** | **15,000 batches/day × 10K records = ~150M records/day** | **separate budget** | bulk pull of changed records on a 5-min cadence; nightly full reconciler; one-time hydration |
-| CDC + Platform Events delivery (combined) | **25,000/day** | every event × every subscriber | hot state changes only |
-| Concurrent CometD/Pub-Sub subscribers | 1,000 max | across all channels | fine for our bridge architecture |
-| Custom Platform Event payload | ~256KB | per published event | carries IDs in batches; subscribers fetch detail via Bulk API |
-| Add-on event-delivery license | +100K/license; monthly aggregation = 4.5M/month | $$ recurring | only if hybrid below proves insufficient |
+| Surface                                   | Enterprise limit                                         | What it costs                  | How we use it                                                                                |
+| ----------------------------------------- | -------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| REST/SOAP API                             | ~300K calls/day                                          | every API call                 | on-demand stateful reads, hourly admin/audit jobs                                            |
+| **Bulk API 2.0**                          | **15,000 batches/day × 10K records = ~150M records/day** | **separate budget**            | bulk pull of changed records on a 5-min cadence; nightly full reconciler; one-time hydration |
+| CDC + Platform Events delivery (combined) | **25,000/day**                                           | every event × every subscriber | hot state changes only                                                                       |
+| Concurrent CometD/Pub-Sub subscribers     | 1,000 max                                                | across all channels            | fine for our bridge architecture                                                             |
+| Custom Platform Event payload             | ~256KB                                                   | per published event            | carries IDs in batches; subscribers fetch detail via Bulk API                                |
+| Add-on event-delivery license             | +100K/license; monthly aggregation = 4.5M/month          | $$ recurring                   | only if hybrid below proves insufficient                                                     |
 
 **The 25K/day event-delivery cap is the binding constraint only if every change rides individual CDC events.** Two patterns avoid the constraint without paying for an add-on license:
 
@@ -164,7 +168,7 @@ Researched 2026-05-06. Three independent budgets, not one:
 - **Salesforce — Hybrid (locked above):** Salesforce streaming for ~10 hot event types, batched/bulk pull every 5 minutes for everything else, 15-min bulk reconciler for drift, on-demand SOQL only for one-time hydration.
 - **AgencyHeight-Platform** — its in-process `@TransactionalEventListener` boundary is the natural emit point; an adapter publishes onto the canonical event backbone after each transaction commit. Tenant `agencyId` is resolved to a canonical ID via identity-resolver before publish.
 - **AgencyHeight-legacy** — bridge from its existing internal event bus directly onto the canonical backbone. Do not wait for AH-Platform `crm` cutover. Throwaway code by design.
-- **Cosmos** — polling-only. Adding a producer to a dormant service fights the sunset goal.
+- **Cosmos — REMOVED.** Cosmos is deprecated and out of use as of 2026-05-07. No ingestion path needed.
 - **Streaming push (SSE/WebSocket/etc.) is consumer-facing only.** Agents and UIs subscribe to streams from ARIA's gateway; ingestion between source systems and ARIA happens on the canonical backbone.
 
 ### Event backbone — capability requirements (technology TBD)
@@ -202,6 +206,25 @@ Agents are **reactive functions on canonical events**, with the canonical store 
 
 The choice between REST, GraphQL, both, or something else for the request/response surface is a tech choice deferred to the build phase. What's locked is: event-driven primary, request/response secondary, same wire schema across both, no polling.
 
+### Analytics Agent — agency-scoped MCP for trends, drilldowns, time-travel
+
+A first-class consumer persona on top of ARIA's surface (added 2026-05-07 per user clarification). The Analytics Agent is exposed via MCP tools that an SF agency / agent uses to explore *their own* data through natural language. It is distinct from the workflow-agent fleet (Renewal, Endorsement, etc.) — those are decision-makers; this is an analytical assistant.
+
+**Capabilities:**
+
+- **Trends** — time-series rollups over canonical aggregates (renewals/month, bind rate by carrier YoY, premium delta cohort analysis, retention save rate by branch). Backed by matviews (Phase A) + the canonical store's `*_history` tables.
+- **Drilldowns** — agency rollup → branch → producer → policy → coverage. Pivots on dimensions the agent picks (LOB, carrier, age cohort, claim history).
+- **Time-travel analytics** — "show me how renewal pipeline looked 90 days ago vs today." Bi-temporal head + history projection means as-of analytical queries are indexed seeks, not reconstructed from events.
+- **RAG over analytics** — natural-language queries return narrated insight ("Your auto book is 12% over benchmark on premium increase; the top driver is three carriers raising rates 8–14% on properties built before 1980 in your CO branches"). Backed by `customer_profile_embeddings` + `carrier_appetite_embeddings` (Phase B) + canonical analytics matviews.
+
+**Surface:**
+
+- MCP tools: `analytics_trend(metric, dimension, time_range)`, `analytics_drilldown(rollup, dimension, filters)`, `analytics_compare(period_a, period_b, metric)`, `analytics_explain(observation)`, `analytics_natural_language(question)`.
+- Each tool is **strictly agency-scoped** — the JWT carries the caller's `aria_agency` claim(s); the MCP tool's first action is scope narrowing; no tool returns cross-agency data.
+- Reuses ARIA's existing analytics platform (the 9 reports + NL→SQL today) as the backing engine, extended with canonical-store reads and the new RAG indexes.
+
+**Why this is a separate persona, not a generic capability:** the workflow agents (Renewal, Endorsement, Cross-sell) take *actions* on canonical data via the command router. The Analytics Agent only *reads*. Different auth posture, different latency budget (analytical queries can take seconds; workflow reads cannot), different MCP toolset, different consumer (humans + agency-internal AI assistants vs vendor-built workflow agents).
+
 ### RAG plurality (pattern, not tool)
 - **Shared row format, separate physical indexes per (purpose, embedding model, dimension).** One canonical embedding aggregate (`purpose`, `aggregate_type`, `aggregate_id`, `embedding_model`, `embedding_dim`, vector, source-text-ref, metadata) — multiple physical indexes underneath, one per (model, dim) tuple.
 - Adding a new RAG purpose or model = new index, not a schema migration of the existing one. Dimension migrations (e.g., switching from 1536d to 768d) become "drop the old index, write to the new one."
@@ -214,10 +237,42 @@ The choice between REST, GraphQL, both, or something else for the request/respon
 - Renegade-owned, non-delegable to vendor (per ADR-007 P3).
 - Phase 7 accuracy job (open `services/aria.md` line 110 item) joins these and writes eval_run rows on a recurring cadence.
 
-### Multi-tenancy & scope narrowing (pattern)
-- **Application-layer scope narrowing**, not database-layer row-level security. Compound vendor-agent scopes (one agent acting across multiple agencies) don't map cleanly to per-connection DB session variables, and debugging silent denies through the analytical store + vector indexes is operationally costly. Application-layer enforcement keeps the policy explicit and auditable.
-- AH-Platform's tenant `agencyId` is translated by the adapter into the canonical agency ID; downstream queries operate on canonical IDs only.
-- Agent identities (vendor or internal) get scoped credentials with explicit agency-set claims; the gateway enforces the scope on every read and stream subscription.
+### Multi-tenancy, authorization, and scope narrowing
+
+**Salesforce agencies / agents must access only their own data through the canonical surface — every read, every RAG retrieval, every Analytics Agent query** (added 2026-05-07 per user clarification).
+
+**Identity flow:**
+
+```
+SF User (agency / agent)         Auth0 (federated via SAML)        ARIA gateway
+─────────────────────             ─────────────────────             ─────────────
+SF.User.Id           ──crosswalk──► Auth0.sub        ──JWT claims──► aria_agency = canonical_agency.aggregate_id
+SF.User.AgencyId     ──crosswalk──► canonical_producer.aggregate_id  aria_branch  = ...
+                                                                     aria_producer = canonical_producer.aggregate_id
+```
+
+The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and is bootstrapped from existing SF User → Auth0 sub mappings. Once the user's JWT lands at the gateway, scope claims are canonical IDs, never SF IDs.
+
+**Enforcement points (every read path):**
+
+1. **Canonical reads (REST / GraphQL)** — gateway middleware applies `WHERE agency_id IN (:aria_agency)` to every canonical query before SQL hits the relational store. No bypass; cross-agency reads return 0 rows.
+2. **RAG retrieval** — embedding search filters by `agency_id` BEFORE vector similarity (pgvector `WHERE agency_id = ... AND embedding <=> :query_vec` — pgvector 0.7+ pushes the predicate into HNSW traversal). Cross-agency vectors are never returned.
+3. **Analytics Agent MCP tools** — first action of every tool is `narrow_scope(jwt) → agency_set`; every downstream query and matview read filters on this set. No tool exposes cross-agency totals or distributions.
+4. **Event subscriptions (SSE)** — gateway-fronted streams filter the MSK consumer output by `aggregate.subject.agency_id ∈ aria_agency` before emitting on the consumer's connection. Vendor agents cannot subscribe to a firehose without agency-scoping.
+5. **Decision-trace reads** — same scope narrowing applies; an agent reviewing its own decisions sees only decisions made on subjects in its scope.
+
+**Application-layer enforcement, not database-layer RLS** — compound vendor-agent scopes (one agent acting across multiple agencies they're authorized for) don't map cleanly to per-connection DB session variables, and debugging silent denies through the analytical store + vector indexes is operationally costly. Application-layer enforcement keeps the policy explicit and auditable.
+
+**Audit:** every gateway request writes a row to `gateway_access_log` (caller, claims used, query shape, result row count, timestamp). Decision-trace reads write `decision_read_log`. Compliance can answer "did Agency X ever see Agency Y's data?" with a single query.
+
+**Agent identity types:**
+
+- **SF agency user** (human in browser) — Auth0 SAML federation; JWT carries `aria_agency = single value`. Sees only their agency.
+- **SF agent / producer** (human, sub-agency scope) — same Auth0 path; JWT carries `aria_agency` + `aria_branch` + `aria_producer`. Sees only their producer-scoped subset.
+- **Vendor workflow agent** (Prixa, machine) — Auth0 client_credentials; JWT carries `aria_agency = array` for the agencies the vendor is contracted to operate on. Multi-agency operation is normal for vendor agents.
+- **Internal Renegade agent** (machine) — Auth0 client_credentials; can carry broader scope for cross-agency operations (e.g., the Comms Agent's deliverability tracking) but every read is still trace-logged.
+
+**Tenant-blind data:** `canonical_party` (the human-as-individual) is shared across agencies — one person can be insured at multiple agencies. The `canonical_account` join is what tenant-scopes; an account belongs to one agency. Agents reading `canonical_party` directly get only attributes; to see policies they must traverse account → policy under scope.
 
 ### Migration story for current ARIA
 - Strictly additive for ~6 months. New canonical aggregates land alongside existing tables; nothing existing is altered until the replacement is verified.
@@ -350,19 +405,120 @@ M1: Cosmos disposition ADR ─► M6: execute ─► M8: canonical_asset ──�
 3. **Wire-schema family — hybrid.** Publish wire schemas only for high-stakes flows: `policy-submission/v1` (existing) + `endorsement-event/v1` and `claim-event/v1` (planned). Everything else (cancellation, renewal, payment, commission, activity, communication) flows as canonical events per `canonical-events-v0.md`.
 4. **Cosmos service — freeze + migrate.** Cosmos-the-service (dormant, 2 commits/6mo) sunsets. Party / asset / vehicle / dwelling data migrates into ARIA's canonical store. cosmos-schema-the-library is also sunset; the JSON Schema family supersedes it. Cosmos disposition ADR drafted in Phase A; migration executed in Phase B.
 
+## Engineering Meeting Tech Proposal (architect, 2026-05-07)
+
+The user invoked `renegade:architect` to discuss tech / tool / canonical-datastore choices and the "pull once, use multiple times" projector model. The architect's proposal is summarized here as the discussion anchor for the engineering meeting. Decisions land back into Open Questions below.
+
+### Meta-call: pull-once-use-multiple-times, staged adoption
+
+Pull-once-use-multiple-times is the right model. Event backbone is source of truth; projections are disposable and purpose-built. **Staging is by capability maturity and need, not by team-size constraints** (FTE was never the user's binding concern; per 2026-05-07 clarification, build what's right and let leadership figure out staffing).
+
+Phase-by-phase store inventory:
+
+| Phase | Stores | Trigger to add the next |
+|---|---|---|
+| A (M1–M3) | Postgres (canonical + bi-temporal head/history + matviews + pgvector + decision-trace skeleton); MSK reused from AH team | — |
+| B (M4–M6) | + dedicated columnar OLAP store *if* the Analytics Agent's drilldown / trend / time-travel workloads stress matview refresh windows | observed matview refresh > 15 min OR p95 analytics query > 3s |
+| C (M7–M9) | + dedicated vector store *if* recall or scale demands | any vector index > 2M vectors or ANN recall < 80% → Qdrant |
+| D (M10–M12) | + specialized event-store / OLAP for decision-trace at agent volume *if* gate G7 shows Postgres ceiling | hot-tier scan latency on 90M+ rows degrading eval-harness queries |
+
+The polyglot adds are **conditional, observed**, not scheduled. The unified-Postgres Phase A buys time to learn workload shape before paying ops cost on additional stores.
+
+### Per-purpose datastore mapping (recommended picks)
+
+| Read pattern | Phase A pick | Reason | Future trigger to specialize |
+|---|---|---|---|
+| Analytical (9 reports, NL→SQL, rollups) | Postgres + matviews (extended from today's 6) | Already in prod; 60K-policy corpus sits comfortably | ClickHouse / DuckDB-over-Parquet if matview refresh > 15 min OR analytics p95 > 3s |
+| **Analytics Agent (trends, drilldowns, time-travel, RAG-narrated insight)** | Postgres matviews + bi-temporal history tables + RAG indexes from Phase B; agency-scope filter on every query | Same physical store as canonical; logical separation via tooling and scope claims | If Analytics Agent query volume drives matview lock contention with workflow-agent reads — split via logical replication to a read replica |
+| Agentic joined reads (<50ms p50, bi-temporal) | Postgres bi-temporal head + history tables + composite index `(aggregate_id, known_until DESC, effective_at DESC)` | Established pattern; achievable budget at corpus size | Postgres handles long-term at this corpus |
+| RAG / vector search | pgvector | Already in prod; <1M total vectors through Phase B; co-located with canonical reads; pgvector 0.7+ pushes scope predicates into HNSW traversal — critical for agency scoping | Qdrant if any index > 2M vectors or recall < 80% (Phase C trigger) |
+| Decision-trace (append-heavy) | Postgres partitioned by month, hot 90d / warm 1y indexed-dropped, cold S3+Parquet | Native partition pruning; FK joins to decision/proposal/outcome stay relational | ClickHouse only at Phase D gate G7 if eval-harness joins start scanning hot tier |
+| Event subscription / replay | AWS MSK (reuse AH cluster) | AH already operates it; canonical-events-v0 already recommends; zero new cluster | n/a |
+| Time-travel | Bi-temporal Postgres (same as joined reads) | History tables make as-of an indexed seek, not an event replay | n/a |
+
+### "Pull once, use multiple times" topology
+
+```
+SOURCE SYSTEMS                            ADAPTERS publish canonical envelope
+──────────────────                        (event_id, event_type, subject, payload)
+  SF CDC (hot)            ──┐
+  SF Bulk API (5-min)     ──┤             ┌──────────────────────────────┐
+  AH-Platform @TxnEL      ──┼──► Adapters ─►  AWS MSK  (canonical bus)   │
+  AH-Legacy Kafka         ──┤             │  topic: <domain>.<aggregate> │
+  Cosmos polling          ──┘             │  partition_key: aggregate_id │
+                                          │  retention: 7d hot + S3 cold │
+                                          └──────┬───────────────────────┘
+                          ┌─────────────────────┼──────────────────┐
+                          ▼                     ▼                   ▼
+              ┌────────────────────┐  ┌─────────────────┐  ┌──────────────────┐
+              │  PROJECTOR SERVICE │  │  EVAL HARNESS   │  │  S3 EVENT ARCHIVE│
+              │  (stateless;       │  │  (direct MSK)   │  │  (Parquet, daily)│
+              │   event_id dedup)  │  └─────────────────┘  └──────────────────┘
+              └─────────┬──────────┘
+                        │ idempotent fan-out writes
+        ┌───────────────┼─────────────────────────┐
+        ▼               ▼                         ▼
+ ┌─────────────┐  ┌────────────────────┐  ┌───────────────────┐
+ │ CANONICAL   │  │ VECTOR STORE       │  │ DECISION-TRACE    │
+ │ STORE       │  │ pgvector (Phase A) │  │ Postgres          │
+ │ Postgres    │  │ → Qdrant if Phase C│  │ partitioned by mo │
+ │ canonical_* │  │ trigger fires      │  │ + S3+Parquet cold │
+ │ + history   │  └────────────────────┘  └───────────────────┘
+ │ + matviews  │
+ └──────┬──────┘
+        ▼
+ ┌─────────────────┐
+ │ AGENT GATEWAY   │
+ │ events SSE +    │
+ │ GraphQL/REST    │
+ │ scope narrow +  │
+ │ trace logging   │
+ └─────────────────┘
+```
+
+**Idempotency:** every canonical event carries a UUID `event_id`. Projector maintains `processed_events` dedup table (TTL=7d). Replay-safe.
+**Replay:** `aria-replay --from-offset` or `--from-timestamp`. History tables absorb reapplied versions via `UNIQUE(aggregate_id, version)`. Head rows upsert with `WHERE version > excluded.version` monotonic guard.
+**Schema evolution:** new optional fields land in `metadata JSONB` overflow first; promoted to typed columns via additive migration; projector updates field mapping. No projector downtime.
+**Projection-correctness audit:** scheduled job samples N aggregates every 15 min, recomputes from S3 archive, alerts on drift > 0.1%.
+
+### Eight concrete picks for engineering meeting sign-off
+
+Each closes one of the tech open questions below.
+
+1. **Event backbone — AWS MSK (Kafka), reusing AH-team's existing cluster.** Closes Q1.
+2. **Schema registry — AWS Glue Schema Registry (managed); JSON Schema preferred (matches `policy-submission/v1`).** Closes Q2.
+3. **Canonical + analytical store — single Postgres, additive `canonical` schema alongside existing tables.** Closes part of Q3.
+4. **Vector store — pgvector through Phase B; Qdrant evaluated at Phase C trigger.** Closes Q3 trigger threshold.
+5. **Decision-trace — Postgres partitioned by month; cold tier S3 + Parquet (queryable via Athena / DuckDB ad-hoc).** Closes Q7.
+6. **Request/response API — GraphQL primary (joined-context reads, DataLoader batching) + thin REST shim (existing analytics, MCP).** Closes Q4.
+7. **Stream consumer — existing Go/Python stack with Confluent Kafka client; no Flink / Kafka Streams in Phase A.** Closes Q5.
+8. **Observability — AWS X-Ray for distributed tracing (event-envelope `trace_id` maps directly), CloudWatch for metrics/logs.** Closes Q6.
+
+### Cache (Q8): defer
+
+Architect did not propose a cache layer. Hot reads on Postgres + the event-driven model means cache invalidation is a tractable problem if it becomes one. Decision: re-evaluate at Phase C if p99 read latency exceeds budget; do not pre-build in Phase A.
+
+### Migration / cutover discipline
+
+- Existing tables untouched in Phase A. Projector writes into a new `canonical` schema.
+- Each canonical aggregate gets a feature flag (`CANONICAL_POLICY_ENABLED`, etc.). Default off; flip on per aggregate as projector parity confirmed.
+- Existing reports flip over one at a time after 30-day parity window (within 0.5% of legacy values).
+- ARIA chat continues reading `policy_embeddings`; new `canonical_policy_embeddings` populated in parallel; flip after recall metrics match against a 100-query golden set.
+- MCP keeps existing 7 tools; intent-shaped tools register alongside.
+
 ## Open questions for engineering review
 
 Park here for the engineering meeting. Each question blocks something; the team owns the call.
 
-### Technical choices (deferred from this plan; needed before code starts)
-1. **Event backbone technology** — capability requirements are spec'd above; tech is open. Candidates: Kafka, Pulsar, Kinesis, Confluent Cloud, EventBridge with layered replay, NATS, others. Evaluate against current org infrastructure, AWS spend, ops capacity.
-2. **Schema registry technology** — managed (AWS Glue) vs self-hosted (Confluent) vs other.
-3. **Vector store** — stay on the current substrate, expand to a dedicated vector DB at scale, or hybrid? Trigger threshold (when does it matter)?
-4. **Request/response API framework** — REST emphasis, GraphQL emphasis, both first-class? Library choice flows from this.
-5. **Stream consumer language/framework** — native consumers in the existing stack vs a stream-processing framework (Flink, Kafka Streams, etc.).
-6. **Observability stack** — distributed tracing destination, metrics sink, log aggregation. Pick one tracing target.
-7. **Decision-trace archive format and cold-tier technology** — how we archive at 1y+ retention.
-8. **Cache layer** — do we need one for canonical reads, or is the relational store fast enough? If yes, what tech.
+### Technical choices (architect has proposed picks above; meeting decides)
+1. **Event backbone technology** — architect picks AWS MSK; sign off or push back.
+2. **Schema registry technology** — architect picks AWS Glue (JSON Schema); sign off or push back.
+3. **Vector store** — architect picks pgvector for Phase A–B with Qdrant trigger at Phase C (>2M vectors or recall <80%); sign off or push back.
+4. **Request/response API framework** — architect picks GraphQL primary + REST shim; sign off or push back.
+5. **Stream consumer language/framework** — architect picks existing Go/Python + Confluent client; sign off or push back.
+6. **Observability stack** — architect picks AWS X-Ray + CloudWatch; sign off or push back.
+7. **Decision-trace archive format and cold-tier technology** — architect picks Postgres partitioned + S3/Parquet; sign off or push back.
+8. **Cache layer** — architect defers; revisit at Phase C if read p99 exceeds budget.
 
 ### Architectural decisions still open
 9. **Aggregate decomposition strategy.** Which wire-schema entities become first-class aggregates with their own tables, which fold into discriminator columns, which fold into JSONB on the parent? Examples to resolve:
@@ -386,18 +542,23 @@ Park here for the engineering meeting. Each question blocks something; the team 
 
 ---
 
-## Implementation steps once plan approved
+## Implementation steps
 
-1. Save this plan into the vault at `services/plans/aria-as-brain.md` (verbatim from the plan file). It becomes the master reference linked from every ADR below.
-2. Create `adrs/aria-as-brain/` folder. Create stubs for the five ADRs identified above:
-   - `adr-011-aria-as-brain-charter.md` — umbrella charter, status `proposed`. Cites this plan; locks the four user-confirmed decisions.
-   - `adr-012-cosmos-disposition.md` — status `accepted` (decision is freeze + migrate); records sunset path.
-   - `adr-013-canonical-sync-mechanisms.md` — status `accepted`; records hybrid CDC + bulk SF strategy + per-source ingest model.
-   - `adr-014-aria-agent-surface.md` — status `accepted`; records events-primary + wire-schema-hybrid contract.
-   - `adr-015-decision-trace-schema-and-retention.md` — status `proposed`; depends on volume estimate (open Q12).
-3. Cross-link: each ADR's footer references the master plan; the plan's "Vault artifacts to create" list is updated to point at the new ADR paths once they exist.
-4. After plan + ADR scaffold lands, the team holds an engineering meeting against the "Open questions for engineering review" list above. Decisions get recorded back into the plan and into individual ADR amendments.
-5. Once tech choices resolve, create the Jira epic + child stories per phase. Phase A becomes the first sprint plan; Phases B–D become roadmap items.
+**Already done (committed on branch `aria-as-brain` 2026-05-06):**
+- Master plan saved to vault at `services/plans/aria-as-brain/master-plan.md`.
+- Five ADRs scaffolded under `adrs/aria-as-brain/`: ADR-011 (proposed), 012 (accepted), 013 (accepted), 014 (accepted), 015 (proposed).
+- Cross-linked frontmatter; back-links from master plan to each ADR.
+
+**Next (this session, after exit):**
+1. **Update vault master plan** at `services/plans/aria-as-brain/master-plan.md` to mirror the four 2026-05-07 changes: Cosmos deprecated/removed from active sources, FTE-driven framing relaxed, Analytics Agent persona added, authorization story strengthened.
+2. **Update ADR-012 (Cosmos disposition)** — flip from "freeze + migrate" to "already deprecated; no migration; canonical_asset / canonical_party data flows from SF + AH-Platform only." Add a 2026-05-07 entry in the decisions log.
+3. **Update ADR-013 (Sync mechanisms)** — remove the Cosmos polling row from the per-source table; note three sources (SF, AH-Platform, AH-legacy) instead of four.
+4. **Update ADR-014 (Agent surface)** — add the Analytics Agent persona and the strengthened authorization section (5 enforcement points). Add SF-agency identity flow.
+5. **Add the architect's tech proposal** as a separate doc: `services/plans/aria-as-brain/engineering-meeting-tech-proposal.md`. Captures the topology diagram, per-purpose mapping (with Analytics Agent row), eight picks, migration discipline. Linked from the master plan.
+6. **Optional new ADR-016 — Analytics Agent + Authorization** (proposed). Codifies the agency-scoped MCP, the Analytics Agent capability surface, and the 5-enforcement-point authorization model. Engineering meeting decides whether this warrants its own ADR or stays as a section in ADR-014.
+7. **Commit + push** to the existing `aria-as-brain` branch.
+8. **Engineering meeting** reviews against the 20 open questions. Decisions recorded back into master plan and individual ADR amendments. ADR-011 flips `proposed → accepted` once the meeting closes.
+9. **Once tech picks resolve**, create the Jira epic + child stories per phase. Phase A is the first sprint plan; Phases B–D are roadmap items.
 
 ---
 
@@ -410,21 +571,18 @@ Park here for the engineering meeting. Each question blocks something; the team 
 
 ---
 
-## Companion ADRs (created 2026-05-06)
+## Vault artifacts to create
 
-This plan is the master reference for an ADR program. The five ADRs below live under `adrs/aria-as-brain/` and link back to this plan:
+This plan is the start of an ADR program. Concrete documents:
 
-- [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011 — ARIA-as-Brain charter]] *(proposed; locks the four architectural decisions; flips to accepted after engineering meeting)*
-- [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012 — Cosmos disposition]] *(accepted; freeze + migrate)*
-- [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013 — Canonical sync mechanisms]] *(accepted; hybrid CDC + Bulk for SF, per-source ingest model)*
-- [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014 — ARIA agent surface]] *(accepted; events primary, queries secondary, intent-shaped MCP tools)*
-- [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention|ADR-015 — Decision-trace schema and retention]] *(proposed; depends on volume estimate and PII policy from engineering meeting)*
-
-Service notes to update during/after rollout:
-
-- [[services/aria]] — major rewrite at end of Phase A to reflect canonical responsibilities; smaller updates per phase.
-- [[services/agencyheight-platform]] — update when identity service v1 and command-router v1 ship.
-- [[services/cosmos]] — update on disposition execution per ADR-012.
+- `adrs/adr-011-aria-as-brain-charter.md` — the umbrella charter promoting the ARIA-as-Brain framing above ADR-003 / ADR-004 / ADR-007. Establishes the three-layer wire/store/API model and the four locked architectural decisions.
+- `adrs/adr-012-cosmos-disposition.md` — modernize vs freeze-and-migrate. Hardstop for `canonical_asset`.
+- `adrs/adr-013-canonical-sync-mechanisms.md` — per-source ingestion strategy (SF hybrid CDC + bulk, AH-Platform transactional-event adapter, AH-legacy bridge, Cosmos polling).
+- `adrs/adr-014-aria-agent-surface.md` — events-primary contract, agent identity / scope semantics, MCP tool philosophy.
+- `adrs/adr-015-decision-trace-schema-and-retention.md` — three-aggregate model (decision / proposal / outcome), retention tiering, eval-harness integration.
+- `services/aria.md` — major rewrite at end of Phase A to reflect canonical responsibilities; smaller updates per phase.
+- `services/agencyheight-platform.md` — update when identity service v1 and command-router v1 ship.
+- `services/cosmos.md` — update on disposition execution.
 
 Existing primitives to reuse (not redesign):
 - 21 canonical aggregates from `renegade_roadmap/zero-touch/source-of-authority.md` (extended by `policy-submission/v1` to ~28–30 once decomposed).

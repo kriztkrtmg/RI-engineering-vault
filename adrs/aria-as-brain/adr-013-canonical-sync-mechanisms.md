@@ -25,12 +25,13 @@ related_services:
 
 ## Context
 
-The ARIA-as-Brain canonical store ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]]) projects from four heterogeneous source systems with very different change-feed mechanics:
+> **Revised 2026-05-07.** Cosmos is removed from the active source-system list; per [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]] revision, Cosmos is already deprecated. Three active sources remain: SF, AH-Platform, AH-legacy.
+
+The ARIA-as-Brain canonical store ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]]) projects from three heterogeneous source systems with very different change-feed mechanics:
 
 - **Salesforce VRNA** — REST/SOAP API ~300K calls/day, Bulk API 2.0 ~150M records/day (separate budget), CDC + Platform Events delivery 25K/day combined (binding constraint), 1000 concurrent CometD/Pub-Sub subscribers.
 - **AgencyHeight-Platform** — in-process Spring `@TransactionalEventListener` on transaction commit; no external publishing yet.
 - **AgencyHeight-legacy** — existing Kafka producer + 70+ consumer handlers in `worker` module.
-- **Cosmos** — dormant; Kafka consumer-only for `EVENT_ENTITY_MODIFIED`; no producer; sunsetting per [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]].
 
 The user's near-realtime requirement plus the SF event-delivery cap forced a re-evaluation: a single CDC-everything strategy hits the 25K/day cap fast as the agent fleet scales. The right shape is a hybrid that respects each source's strengths and avoids the cap without paying for an SF add-on license.
 
@@ -43,7 +44,6 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 | Salesforce | Salesforce streaming (CDC or Pub/Sub API) for ~10 hot event types: Policy bind/cancel/lapse, Endorsement applied, Quote received, Account merge | 5-min Bulk API 2.0 pull (or custom Batched Platform Event carrying changed IDs in JSON) | 15-min Bulk API reconciler against `LastModifiedDate > :checkpoint` |
 | AgencyHeight-Platform | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter publishes onto canonical event backbone; `BaseEntity.agencyId` resolved to canonical agency ID before publish | — (single mechanism is sufficient) | — |
 | AgencyHeight-legacy | Bridge from existing internal Kafka topics directly onto canonical event backbone; do not wait for AH-Platform `crm` cutover | — | — |
-| Cosmos | Polling-only — 5-min reconciler reads `updated_at`-watermark on `party`, `vehicle`, `dwell` tables, publishes canonical events. Dies when Cosmos sunsets. | — | — |
 
 **Streaming push (SSE / WebSocket / etc.) is consumer-facing only.** Agents and UIs subscribe to streams from ARIA's gateway; ingestion between source systems and ARIA happens on the canonical event backbone. The choice of backbone technology is deferred (see Charter [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]] open question 1).
 
@@ -63,7 +63,7 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 
 **Why bridge AH-legacy directly instead of waiting for AH-Platform `crm` cutover:** legacy AH owns active Lead/Opportunity/Pipeline data today. Waiting for AH-Platform's `crm` schema fill (M5) before any canonical lead/opportunity events flow means Phase A and B canonical lead modeling is empty. Bridging legacy is throwaway code by design — it's deleted when AH-Platform `crm` accepts writes.
 
-**Why polling-only for Cosmos:** Cosmos is dormant and sunsetting per [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]]. Adding a producer to a Java 11 / SB 2.4 service that's about to be decommissioned is wasted effort. Polling reconciler is simpler and dies with the service.
+**Cosmos is no longer in the source-system list** (revised 2026-05-07; see [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]]). Party / asset / vehicle / dwelling data flows from SF (`policy-submission/v1` payloads + VRNA objects) and AH-Platform identity.
 
 **Why "streaming consumer-facing only":** mixing inbound and outbound streaming protocols on the same primitive is a footgun. Salesforce streaming (CometD or gRPC Pub/Sub) is the mechanism for SF→ARIA. The agent gateway's SSE channel is the mechanism for ARIA→agents. Different transports for different concerns.
 
@@ -71,9 +71,9 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 
 | Phase | Deliverable |
 |---|---|
-| Phase A (M1–M3) | SF streaming bridge for `policy.bound.v1` end-to-end (one CDC subscription, one canonical projection). 15-min reconciler MVP. AH-legacy bridge for lead/opportunity/account events. AH-Platform `@TransactionalEventListener` adapter for `UserRegisteredEvent` / `LeadSubmittedEvent` etc. Cosmos polling reconciler if disposition is migrate (per ADR-012). |
+| Phase A (M1–M3) | SF streaming bridge for `policy.bound.v1` end-to-end (one CDC subscription, one canonical projection). 15-min reconciler MVP. AH-legacy bridge for lead/opportunity/account events. AH-Platform `@TransactionalEventListener` adapter for `UserRegisteredEvent` / `LeadSubmittedEvent` etc. |
 | Phase B (M4–M6) | Hot set expanded to ~10 sObject types. 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. AH-Platform `crm` writes flow into canonical via the adapter once AH-Platform team's schema fill lands. |
-| Phase C (M7–M9) | AH-legacy bridge retired in favor of AH-Platform-only writes. Cosmos data migration completed; reconciler decommissioned. |
+| Phase C (M7–M9) | AH-legacy bridge retired in favor of AH-Platform-only writes. |
 | Phase D (M10–M12) | Production hardening; backpressure tuning; gate G2 review of CDC volume vs the 25K cap; add-on license decision if needed. |
 
 ## Consequences
@@ -105,4 +105,4 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 |---|---|---|
 | 2026-05-06 | Hybrid SF (CDC hot + Bulk long-tail) chosen over pure CDC, pure Bulk, or full-CDC + add-on license | parakram |
 | 2026-05-06 | AH-legacy bridge throwaway before AH-Platform cutover | parakram |
-| 2026-05-06 | Cosmos polling-only confirmed; aligned with [[adrs/aria-as-brain/adr-012-cosmos-disposition\|ADR-012]] sunset path | parakram |
+| 2026-05-07 | Cosmos removed from source-system list (already deprecated per [[adrs/aria-as-brain/adr-012-cosmos-disposition\|ADR-012]] revision) | parakram |
