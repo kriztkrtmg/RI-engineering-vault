@@ -50,7 +50,30 @@ The user's confirmation 2026-05-06 locked the events-primary direction. This ADR
 - Scope narrowing applied per request based on caller identity (agent JWT carrying `aria_agency` / `aria_branch` / `aria_producer` claims).
 - **Does NOT poll for change** — that's what events are for.
 
-The choice between REST, GraphQL, both, or another protocol for the request/response surface is a tech choice deferred to the build phase. What's locked is: events-primary, request/response secondary, same wire schema across both, no polling.
+**Request/response framework — GraphQL primary (locked 2026-05-11; closes master-plan Q4).** Same surface serves internal Renegade consumers (Analytics Agent, Customer Portal v2, internal admin tools) and the external vendor (Prixa). Thin REST shim for existing analytics + MCP backward compatibility. Joined-context reads (policy + party + account + coverages + recent endorsements + last quote) become one round-trip via DataLoader batching without N+1.
+
+### Vendor surface — GraphQL primary + SSE + Prixa-built MCP, 3-month handoff (locked 2026-05-11)
+
+**Prixa consumes ARIA through two surfaces only:**
+
+1. **Canonical event subscriptions via gateway-fronted SSE** — Prixa subscribes to canonical event streams scoped per JWT. Gateway applies scope narrowing + decision-trace logging.
+2. **GraphQL queries** for stateful enrichment / current state / joined context. Resolvers enforce `WHERE agency_id IN (caller_jwt.aria_agency)` — no bypass.
+
+**Prixa builds and owns the MCP layer** on top of GraphQL for the duration of the build period (~3 months). MCP is Prixa's agentic-frontend client; the contract Prixa codes against is GraphQL schema + canonical event topics — both Renegade-owned.
+
+**3-month handoff:**
+
+- Starts when Prixa's first agent (Renewal Agent canary, Phase B M5 per master plan) begins integration with ARIA's GraphQL surface.
+- Ends with MCP code transfer to Renegade by ~Phase C M8. Renegade owns the MCP layer thereafter.
+- During the 3-month window, Renegade reviews Prixa's MCP tool design every 2 weeks (covered by the existing ADR-003 KT cadence) so the MCP shape is acceptable from Renegade's perspective at handoff.
+
+**Why this shape:**
+
+- *Decouples build labor* — Prixa moves fast without waiting for Renegade to design vendor-specific MCP tools.
+- *Renegade retains schema authority* — GraphQL is the wire contract; MCP is one client of it. Future clients (REST, different MCP shape) don't change the contract.
+- *Vendor lock-in protection* — the contracts Prixa codes against are GraphQL + canonical events, both Renegade IP. MCP becomes Renegade IP at handoff.
+
+**Internal Renegade MCP** — distinct from Prixa's MCP. The intent-shaped MCP tools described below (`find_renewal_candidates`, `summarize_party`, etc.) are Renegade-built for **internal** consumers (Claude Desktop usage, internal automation, eventual takeover of Prixa's MCP shape). Analytics Agent MCP tools (ADR-016) are also Renegade-built and Renegade-internal.
 
 ### MCP server expansion — intent-shaped tools
 
@@ -141,12 +164,14 @@ The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and
 
 ## Open questions for engineering review
 
-These flow through to the engineering meeting (master plan questions 4, 13, 15):
+These flow through to the engineering meeting (master plan questions 13, 15):
 
-- **Request/response API framework choice** — REST emphasis, GraphQL emphasis, both first-class? Library choice flows from this.
 - **Streaming protocol choice** for the gateway-fronted consumer mode — SSE, WebSocket, gRPC, or other?
-- **Vendor (Prixa) scope on the gateway** — direct canonical reads with trace, hybrid (read with trace + write via command-router only), or webhook push to Prixa runtime?
 - **Auth tenancy claim shape** — single agency vs multi-agency arrays in `aria_agency` / `aria_branch` / `aria_producer` claims.
+
+Closed 2026-05-11:
+- *Request/response API framework* (Q4): GraphQL primary + thin REST shim.
+- *Vendor (Prixa) scope*: GraphQL + SSE; Prixa builds and owns MCP; 3-month handoff to Renegade.
 
 ## References
 
@@ -169,3 +194,4 @@ These flow through to the engineering meeting (master plan questions 4, 13, 15):
 | 2026-05-06 | Application-layer scope narrowing chosen over Postgres RLS | parakram |
 | 2026-05-07 | Analytics Agent persona added — agency-scoped MCP for trends / drilldowns / time-travel / RAG-narrated insight; distinct from workflow agents | parakram |
 | 2026-05-07 | Authorization formalized — 5 enforcement points (canonical reads, RAG, Analytics Agent tools, SSE subs, decision-trace) on every read path; SF user → Auth0 SAML → canonical-ID JWT claims | parakram |
+| 2026-05-11 | Request/response API: GraphQL primary + REST shim (closes master-plan Q4). Vendor surface: GraphQL + gateway SSE only; Prixa builds and owns MCP for ~3 months; MCP code transfers to Renegade ~Phase C M8. Renegade's internal MCP (intent-shaped + Analytics Agent tools) is distinct from Prixa's transitional MCP. | parakram |

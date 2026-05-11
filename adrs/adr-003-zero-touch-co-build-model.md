@@ -77,6 +77,13 @@ Biweekly KT = ~26 sessions/year. Without structure, drifts to "vendor demos, we 
 - **Quarterly architecture snapshot**: roll up KT notes into `adrs/adr-NNN-zerotouch-Q<N>-architecture-state.md`
 - **Failure modes the ritual prevents**: black-box agents we can't modify, vendor-only operability in prod, code drift from KT artifacts, undocumented prompt-engineering tribal knowledge
 
+### Structured handoff milestones (added 2026-05-11)
+
+Specific code-transfer milestones layer on top of the biweekly KT cadence:
+
+- **Prixa MCP layer handoff (~3 months from first GraphQL integration).** Prixa builds and owns the MCP shim on top of ARIA's GraphQL surface during the build period; MCP code transfers to Renegade by ~Phase C M8 (per [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014]] 2026-05-11 decision). KT cadence covers MCP tool-design review every 2 weeks during the build window so Renegade has reviewed the shape by handoff. KT notes for the MCP-design sessions must include the tool surface diff vs. prior 2 weeks.
+- **Future handoffs follow the same pattern**: per-agent code transfer at the end of each phase gate, with KT notes covering the design decisions for that agent.
+
 ### Reconciliation with prior work
 
 - **ARIA**: continues, with roadmap explicitly in service of zero-touch. Phases 02 (Quoting Agent), 03 (Comparison Engine), 10 (Cross-sell Agent) all extend ARIA via MCP rather than rebuilding. ARIA Phase 7 (accuracy measurement job) becomes part of the decision-trace capture layer.

@@ -41,11 +41,39 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 
 | Source | Hot path | Long-tail path | Drift repair |
 |---|---|---|---|
-| Salesforce | Salesforce streaming (CDC or Pub/Sub API) for ~10 hot event types: Policy bind/cancel/lapse, Endorsement applied, Quote received, Account merge | 5-min Bulk API 2.0 pull (or custom Batched Platform Event carrying changed IDs in JSON) | 15-min Bulk API reconciler against `LastModifiedDate > :checkpoint` |
+| Salesforce | Salesforce streaming (CDC or Pub/Sub API) for the enumerated hot-set below (6 events Phase A + 4 events Phase B = 10 total) | 5-min Bulk API 2.0 pull (or custom Batched Platform Event carrying changed IDs in JSON) | 15-min Bulk API reconciler against `LastModifiedDate > :checkpoint` |
 | AgencyHeight-Platform | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter publishes onto canonical event backbone; `BaseEntity.agencyId` resolved to canonical agency ID before publish | — (single mechanism is sufficient) | — |
 | AgencyHeight-legacy | Bridge from existing internal Kafka topics directly onto canonical event backbone; do not wait for AH-Platform `crm` cutover | — | — |
 
 **Streaming push (SSE / WebSocket / etc.) is consumer-facing only.** Agents and UIs subscribe to streams from ARIA's gateway; ingestion between source systems and ARIA happens on the canonical event backbone. The choice of backbone technology is deferred (see Charter [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]] open question 1).
+
+### Salesforce hot-set enumeration (locked 2026-05-11)
+
+**Phase A — 6 events GA by M3:**
+
+1. `policy.bound` (`VRNA__Policy__c` status → Bound/Pending)
+2. `policy.cancelled` (`VRNA__Policy__c` status → Cancelled)
+3. `policy.lapsed` (`VRNA__Policy__c` status → Lapsed/Expired)
+4. `policy.endorsement_applied` (`VRNA__Change_Request_Endorsement__c` CRUD)
+5. `quote.received` (`Quote__c` with carrier response)
+6. `account.merged` (SF duplicate-management merge)
+
+**Phase B — +4 events GA by M6:**
+
+7. `account.created` — AI Receptionist greeting
+8. `lead.created` — AI Receptionist response (if Lead in SF; else AH event)
+9. `submission.created` (`Underwriting_Submission__c`)
+10. `claim.fnol_filed` — slot reserved; activates with Claims aggregate
+
+**Everything else** flows via 5-min Bulk API 2.0 pull (Contact, Driver, Vehicle, Property, Document, Task, picklist tweaks, Commission, NIPR, Compliance). 15-min Bulk reconciler for drift repair.
+
+**Volume estimate at current SF activity (60K policies, ~5-year avg lifecycle):**
+- Phase A 6 events: ~405 events/day × 3 subscribers (projector + eval harness + archive) ≈ 1,215/day
+- Phase B 10 events: ~525 × 3 ≈ 1,575/day
+
+Both well under the 25K/day CDC cap with >10× margin.
+
+**Gate G2 (end M2, ~2026-06-30):** Measure real pre-prod CDC volume. If trending past 5K/day with 3 subscribers, narrow before Phase B expansion. **Pattern A (batched custom Platform Event) — deferred unless Gate G2 shows >15K/day burning cap.**
 
 ## Rationale
 
@@ -71,8 +99,8 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 
 | Phase | Deliverable |
 |---|---|
-| Phase A (M1–M3) | SF streaming bridge for `policy.bound.v1` end-to-end (one CDC subscription, one canonical projection). 15-min reconciler MVP. AH-legacy bridge for lead/opportunity/account events. AH-Platform `@TransactionalEventListener` adapter for `UserRegisteredEvent` / `LeadSubmittedEvent` etc. |
-| Phase B (M4–M6) | Hot set expanded to ~10 sObject types. 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. AH-Platform `crm` writes flow into canonical via the adapter once AH-Platform team's schema fill lands. |
+| Phase A (M1–M3) | SF streaming bridge for the 6 Phase A hot-set events end-to-end (CDC subscriptions, canonical projections). 15-min reconciler MVP. AH-legacy bridge for lead/opportunity/account events. AH-Platform `@TransactionalEventListener` adapter for `UserRegisteredEvent` / `LeadSubmittedEvent` etc. |
+| Phase B (M4–M6) | Hot set expanded to the full 10 (adds account.created / lead.created / submission.created / claim.fnol_filed). 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. AH-Platform `crm` writes flow into canonical via the adapter once AH-Platform team's schema fill lands. |
 | Phase C (M7–M9) | AH-legacy bridge retired in favor of AH-Platform-only writes. |
 | Phase D (M10–M12) | Production hardening; backpressure tuning; gate G2 review of CDC volume vs the 25K cap; add-on license decision if needed. |
 
@@ -106,3 +134,4 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 | 2026-05-06 | Hybrid SF (CDC hot + Bulk long-tail) chosen over pure CDC, pure Bulk, or full-CDC + add-on license | parakram |
 | 2026-05-06 | AH-legacy bridge throwaway before AH-Platform cutover | parakram |
 | 2026-05-07 | Cosmos removed from source-system list (already deprecated per [[adrs/aria-as-brain/adr-012-cosmos-disposition\|ADR-012]] revision) | parakram |
+| 2026-05-11 | Hot-set enumerated: 6 Phase A events (policy.bound/cancelled/lapsed, endorsement_applied, quote.received, account.merged) + 4 Phase B events (account.created, lead.created, submission.created, claim.fnol_filed). Volume estimate 1,215/day Phase A, 1,575/day Phase B — both well under 25K cap. Gate G2 validates at end M2. Pattern A deferred unless cap pressure observed. | parakram |

@@ -123,11 +123,13 @@ The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and
 
 ## Open questions for engineering review
 
-- **Vendor (Prixa) scope on the Analytics Agent** — do vendors get analytics MCP access at all? Recommendation: no; vendor agents are workflow-shaped, not analytics-shaped. Analytics is for agency humans + internal Renegade tools.
 - **Multi-agency analytics for power users** — some Renegade-internal users (regional ops, leadership) need cross-agency rollups. Pattern: `aria_agency = array` with `aria_role = 'cross_agency_analyst'` claim required to actually receive multi-agency results. Default off.
-- **PII redaction in NL→SQL responses** — Analytics Agent responses may include narrative text that names insureds. The same PII redaction policy from ADR-015 applies; explicit ratification needed.
 - **Final auth tenancy claim shape** (master-plan Q15) — single agency vs multi-agency arrays. This ADR proposes both shapes per identity type; engineering meeting confirms.
 - **NL→SQL query whitelist / template enforcement** — does NL→SQL run free-form against the canonical schema (with scope injection), or is it constrained to a curated template set? Tradeoff: flexibility vs safety.
+
+Closed 2026-05-11:
+- *Vendor (Prixa) scope on Analytics Agent*: **No.** Analytics Agent MCP is Renegade-internal only (agency humans + Renegade tools). Per ADR-014, Prixa consumes ARIA via GraphQL + gateway SSE and builds their own (workflow-shaped) MCP layer transitionally — Prixa's MCP is not the Analytics Agent and does not receive analytics tools.
+- *PII redaction in NL→SQL responses*: write-time allowlist + default-deny per [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention#PII redaction — write-time allowlist, default-deny (locked 2026-05-11)|ADR-015]]. NL→SQL output passes through scope-injection middleware and a PII-stripping pass on narrative text before delivery. Trace store remains PII-free.
 
 ## References
 
@@ -146,4 +148,5 @@ The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and
 | 2026-05-07 | Analytics Agent persona introduced as a first-class consumer surface | parakram |
 | 2026-05-07 | Five-enforcement-point authorization model formalized | parakram |
 | 2026-05-07 | SF SAML federation to Auth0 declared a prerequisite for SF-agency-user analytics access | parakram |
-| TBD | Vendor analytics access (recommend no), multi-agency power-user pattern, PII redaction in NL→SQL, claim-shape ratification, NL→SQL safety model — engineering meeting | — |
+| 2026-05-11 | Vendor (Prixa) analytics MCP access: **No.** Analytics Agent is Renegade-internal only. Prixa consumes via GraphQL + gateway SSE per ADR-014; Prixa-built MCP is workflow-shaped, not analytics-shaped, and transitions to Renegade ownership after 3 months. PII redaction in NL→SQL: write-time allowlist per ADR-015 applies; narrative responses pass through a PII-stripping middleware. | parakram |
+| TBD | Multi-agency power-user pattern, claim-shape ratification, NL→SQL safety model — engineering meeting | — |

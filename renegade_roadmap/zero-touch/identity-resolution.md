@@ -52,6 +52,20 @@ Issue a **`renegade_party_id`** (UUID) per canonical party. Maintain crosswalks 
 
 A single human can be both `person` (the human) and `producer` (the licensed role). These are separate canonical IDs linked via a `produces_for` relationship; this avoids forcing a single composite identity.
 
+### Party vs account — load-bearing distinction (emphasized 2026-05-11)
+
+The `renegade_party_id` identifies the natural person/business. It is **NOT** the same as a producer-customer-agency *relationship*, which is what `canonical_account` represents. One real human can be insured at multiple agencies with different producers; each agency relationship is its own `canonical_account` row, all referencing the same `renegade_party_id`.
+
+**Worked scenario:** Kiran has home insurance with John Doe at Agency A, auto with Julia at Agency B, flood with an AH agent at AgencyHeight. The canonical model holds:
+
+- ONE `canonical_party` row for Kiran (this doc's `renegade_party_id`)
+- THREE `canonical_account` rows (one per producer-agency-carrier servicing context)
+- THREE `canonical_policy` rows (each referencing its account + Kiran's party_id)
+
+**Tenancy scopes on `canonical_account`, not on `canonical_party`.** John Doe (Agency A scope) sees only Agency A's account; Julia (Agency B) sees only hers; AH agent only theirs. Cross-agency views are privileged (Renegade internal admin, compliance audit, Kiran himself via customer portal authenticating as himself). When the flood account gets pushed into SF for servicing, a NEW `canonical_account` row is created in SF context — the AH `canonical_account` is marked inactive via bi-temporal columns but never hard-deleted, and the party_id resolves to the existing Kiran row via crosswalk.
+
+This is how identity resolution preserves natural identity (one Kiran) without conflating servicing relationships (three accounts).
+
 ## Schema (lives in [[services/agencyheight-platform]] `identity` schema)
 
 ```sql
@@ -160,25 +174,42 @@ For an inbound observation, in order of decreasing trust:
 
 ## Bootstrap process
 
-For 60K existing policies + N agencies + M agents already live across SF, Cosmos, AgencyHeight, Auth0:
+For 60K existing policies + N agencies + M agents already live across SF, AgencyHeight, Auth0. Cosmos is deprecated and out of the source-system list (per ADR-012 revision 2026-05-07).
 
-### Phase 1 — High-trust deterministic seeding (week 1–2)
+**Bootstrap phasing is the rollout of the identity service itself — NOT the same as the ARIA-as-Brain program's Phase A/B/C/D.** Identity bootstrap is a Phase A *pre-requisite*, owned by the AH-Platform team per ADR-004 §6.
+
+### Bootstrap step 1 — High-trust deterministic seeding (GA 2026-06-01)
 - Pull every `User` row from Auth0. For each: create `canonical_party` of type `producer` if NPN present (use NPN registry to validate); else `person`. Crosswalk Auth0 sub.
 - For every SF `User` matching an Auth0 sub by email: link.
 - For every NPN producer in NPN-registry data: link to canonical producer where NPN matches.
 - For every AgencyHeight `Agent` with an Auth0 user: link.
 
-### Phase 2 — Insured seeding (week 2–4)
+### Bootstrap step 2 — Insured seeding (GA 2026-06-15)
 - For every SF `Contact` with `Account` (insured side, not agent side): create `canonical_party` of type `person`. Crosswalk SF contact_id and account_id.
-- For every Cosmos `party`: attempt deterministic match by email or DOB+name to existing canonical party. If match → link. If no match → create new and crosswalk.
-- For every AgencyHeight `Account` of insured-type: attempt match.
+- For every AgencyHeight `Account` of insured-type: attempt match by verified email / phone + last name / fuzzy name + DOB; create new + crosswalk or link to existing.
 
-### Phase 3 — Pending review queue (week 3+)
+### Bootstrap step 3 — Pending review queue active (by 2026-06-15)
 - All low-confidence matches land in `pending_match`. Surface in admin UI; assign batch review to ops team. Expect 2–10% of records.
+- **Operator review process required:** Slack alert per new pending match (channel `#aria-identity-review` proposed); Jira ticket per match (AHP project proposed); rate limit 25K-row SLA to avoid alert noise; operator roster of 1 ops engineer + 1 AH-Platform engineer rotation.
 
-### Phase 4 — Continuous (forever)
+### Bootstrap step 4 — Continuous (post-GA, ongoing)
 - Every event from any source publishes to `party.observed.v1`; identity service ingests, resolves, may emit `party.crosswalk.added.v1` or `party.created.v1`.
 - Source-of-record write paths (command router) call `/resolve` before persisting; ensures crosswalks stay current.
+
+### Downstream dependency — SF CDC bridge first projection 2026-07-01
+
+ARIA's SF CDC bridge starts projecting `policy.bound.v1` on **2026-07-01**, after bootstrap steps 1+2 are GA. Every CDC event resolves source IDs to canonical IDs through the identity service. If bootstrap slips, the SF CDC bridge slips proportionally — this is the Phase A critical path.
+
+### Pre-Phase-A audits (must complete by 2026-05-22)
+
+The bootstrap depends on these fields existing and being populated. Audit ahead of go-live:
+
+1. **VRNA `User`/`Contact` NPN field** — run `make sf-describe OBJ=User OBJ=Contact` to confirm `NPN__c` / `National_Producer_Number__c` exists and population rate.
+2. **VRNA `Account.Tax_Id__c`** — confirm FEIN field name + population rate (required for commercial-customer insured seeding in step 2).
+3. **AH `Agent.npn`** — confirm production agents have NPN populated.
+4. **AH `Agency.fein`** — confirm production agencies have FEIN populated.
+
+Failures here cascade: missing NPN means step 1 falls back to email-only matching (lower confidence, more pending_match); missing FEIN means step 2 commercial customers depend on fuzzy match.
 
 ## Auth unification path (parallel)
 

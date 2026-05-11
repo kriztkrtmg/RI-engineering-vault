@@ -291,19 +291,24 @@ The crosswalk is owned by the AH-Platform identity service (per ADR-004 §6) and
 |---|---|---|
 | `renegade-domain` v0 lib (JVM + TS, sanitized cosmos-schema fork) | 1 sr architect | lib publishes; SF + AH-Platform sign off |
 | Event taxonomy v1 frozen | 0.5 | ADR-004 → `accepted` |
-| Identity schema migrations in AH-Platform `identity` | 1 mid MDM | tables in pre-prod |
+| **Identity service v1 (AH-Platform team — Phase A pre-requisite, NOT deliverable)** | AH-Platform team | bootstrap step 1 (producers + Auth0 federation) GA **2026-06-01**; bootstrap step 2 (insureds — SF Contact + AH Account) GA **2026-06-15**; per [[adrs/adr-004-canonical-domain-model\|ADR-004]] §6 and [[renegade_roadmap/zero-touch/identity-resolution\|identity-resolution]] |
+| **Pre-Phase-A field audits** (by 2026-05-22) | 0.2 ARIA | `make sf-describe` on VRNA `User`/`Contact`/`Account.Tax_Id__c`; confirm AH `Agent.npn` + `Agency.fein` populated; surface results to AH-Platform team for bootstrap risk-sizing |
 | Cosmos disposition ADR drafted | 0.2 architect | "modernize vs migrate" decision recorded |
-| Canonical read store schema (`canonical_policy`, `canonical_account`, `canonical_party`) | 1 sr ARIA | additive; ARIA chat regression green |
-| SF CDC bridge — `policy.bound.v1` projecting | 1 sr SF + 0.5 ARIA | replay test passes; p95 <10s on 1K event burst |
-| Identity bootstrap — ~5K policy validation set crosswalks | 1 mid MDM | ≥95% coverage; <0.1% false-merge in spot audit |
-| Cosmos→canonical adapter (one-way, conditional on disposition) | 1 mid Java | events landing on canonical topic |
+| Canonical read store schema (`canonical_policy`, `canonical_account`, `canonical_party`) | 1 sr ARIA | additive; ARIA chat regression green; `canonical_policy` carries `primary_producer_id` + `sub_producer[]` |
+| **SF CDC bridge — 6 Phase A hot-set events projecting** (per [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms\|ADR-013]] enumeration: policy.bound, policy.cancelled, policy.lapsed, policy.endorsement_applied, quote.received, account.merged) | 1 sr SF + 0.5 ARIA | first event projects **2026-07-01** (after identity bootstrap step 2 GA); replay test passes; p95 <10s on 1K event burst; **Gate G2 validates real CDC volume <5K/day at end M2** |
+| Identity bootstrap — ~5K policy validation set crosswalks | (AH-Platform; counted in identity v1 above) | ≥95% coverage; <0.1% false-merge in spot audit |
 | Command router v0 (`createQuote`, `qualifyLead`, `bindPolicy`) | 1 sr | three commands routed end-to-end with idempotency |
 | AH-legacy→canonical adapter | 1 mid Kafka | lead/opp events landing |
-| Decision-trace skeleton (extends `aria_sessions`) | 0.5 sr ARIA | first dummy decision logged |
+| **GraphQL gateway service** (Phase A critical path per [[adrs/aria-as-brain/adr-014-aria-agent-surface\|ADR-014]]) | 1 sr | scope-narrowing middleware enforces `WHERE agency_id IN (jwt.aria_agency)` on every resolver |
+| **Canonical-read GraphQL schema v0** | 0.5 sr | covers `canonical_party`, `canonical_account`, `canonical_policy`, `canonical_quote` for Phase A scope |
+| **Vendor-facing SSE event subscription** (gateway-side filtering by `aggregate.subject.agency_id`) | 0.5 sr | Prixa can subscribe to scoped canonical event stream |
+| Decision-trace skeleton (extends `aria_sessions`) | 0.5 sr ARIA | first dummy decision logged; write-time PII allowlist enforced per [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention\|ADR-015]] |
 | Eval harness scaffolding | 0.5 eval | runs on test set, emits CI artifact |
 
 **Hardest decision in A:** Does AgencyHeight-legacy CRM accept the 6-month feature freeze? If not, parallel-track exception adds 1 FTE.
 **What ships to business:** nothing visible to AMs. Demo-able pre-prod flow for leadership at end M3. **This is the patience valley.**
+
+**Critical-path risk:** Identity service v1 (AH-Platform team) is the SF CDC bridge's upstream dependency. Bootstrap step 1 GA 2026-06-01 + step 2 GA 2026-06-15 → SF CDC bridge first event 2026-07-01. If AH-Platform team cannot hit those dates, Phase A SF CDC milestones slip proportionally. parakram owns the capacity conversation with AH-Platform tech lead.
 
 ### Phase B — RAG plurality + Identity v1 + Renewal canary (M4–M6, ending Nov 2026)
 **Goal:** unblock Prixa Renewal Agent (W-02) against canonical; ship 2 new RAG indexes; AH-Platform `crm` accepting writes.

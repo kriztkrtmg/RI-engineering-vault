@@ -122,9 +122,10 @@ Each closes one of the technical open questions in the master plan. Discuss, acc
    - *Closes:* master-plan Q7.
    - *Why:* Native partition pruning; FK joins to decision/proposal/outcome stay relational; ClickHouse only at Phase D gate G7 if eval-harness joins degrade.
 
-6. **Request/response API — GraphQL primary (joined-context reads, DataLoader batching) + thin REST shim (existing analytics, MCP).**
+6. **Request/response API — GraphQL primary (joined-context reads, DataLoader batching) + thin REST shim (existing analytics, MCP).** **Locked 2026-05-11** per [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014]].
    - *Closes:* master-plan Q4.
    - *Why:* Joined-context reads (policy + party + account + coverages + endorsements + last quote) become one round-trip without N+1; REST shim keeps existing surfaces unchanged.
+   - *Scope:* **Vendor-facing primary** (Prixa consumes via GraphQL + gateway SSE) AND internal consumers (Analytics Agent, Customer Portal v2, internal admin tools). Same surface for internal + external; scope-narrowing middleware enforces `WHERE agency_id IN (caller_jwt.aria_agency)` at every resolver. Prixa builds and owns its own MCP layer on top of GraphQL for ~3 months; MCP transfers to Renegade per the ADR-014 handoff milestone.
 
 7. **Stream consumer — existing Go/Python stack with Confluent Kafka client; no Flink / Kafka Streams in Phase A.**
    - *Closes:* master-plan Q5.

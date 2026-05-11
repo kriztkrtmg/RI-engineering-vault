@@ -20,7 +20,7 @@ Companion to [[adrs/adr-004-canonical-domain-model]]. Authoritative answer to "w
 
 | Aggregate | SoR (today) | SoR (target) | Mutation path | Canonical projection | Migration |
 |---|---|---|---|---|---|
-| **Policy** | Salesforce `VRNA__Policy__c` | Salesforce (unchanged — regulated) | Command router → SF REST + Briza/QuoteRush side effects | `canonical_policy` table; `policy.bound.v1` and lifecycle events | SF Platform Events for every state change; new bridge service publishes to canonical bus |
+| **Policy** | Salesforce `VRNA__Policy__c` | Salesforce (unchanged — regulated) | Command router → SF REST + Briza/QuoteRush side effects | `canonical_policy` table (carries `primary_producer_id` + `sub_producer[]` with commission-split fields); `policy.bound.v1` and lifecycle events | SF Platform Events for every state change; new bridge service publishes to canonical bus |
 | **Coverage** | Salesforce `VRNA__Coverage__c` (managed) | Salesforce (unchanged) | Command router → SF (read-only on managed object except via supported APIs) | `canonical_coverage` (denormalized for query) | Same as Policy — Platform Event fan-out |
 | **Endorsement** | Salesforce `VRNA__Change_Request_Endorsement__c` | Salesforce (unchanged) | Command router → SF | `canonical_endorsement`; `policy.endorsement.requested/applied.v1` | Platform Events |
 | **Quote** | Salesforce `Quote__c` + carrier integrations (Briza, QuoteRush) | Salesforce (carrier responses normalized in canonical) | Command router → SF + carrier API/RPA | `canonical_quote`; `quote.requested/received/normalized.v1` | New Platform Events for `Quote__c` state changes |
