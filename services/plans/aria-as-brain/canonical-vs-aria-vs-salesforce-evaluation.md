@@ -24,30 +24,47 @@ related_adrs:
 | **Carries forward (rename/reshape)** | 7 ARIA tables | policy_embeddings → canonical_policy + read.policy_embeddings; policy_endorsements → canonical_endorsement; policy_claims → canonical_claim; etc. |
 | **Becomes L2 read projection** | 5 ARIA matviews + 3 snapshot tables | mv_book_of_business, mv_renewal_pipeline, agency_metrics_snapshot, distribution_snapshot, trend_data |
 | **Redundant / sunset under canonical** | 3 patterns | trigger-based `audit_log`, deduplication-guard pattern in matviews, separate `policy_reporting` table |
-| **Critical risk (assumption broken)** | 4 | NPN is on `Account`, NOT `User`/`Contact`; no separate sub-producer object in VRNA; SF `Account` is overloaded (insureds + carriers + agencies + vendors + employees) needing a record-type dispatcher; `VRNA__Claim__c` singular does NOT exist |
+| **Critical risk (assumption broken)** | 3 | No separate sub-producer object in VRNA; SF `Account` is overloaded (insureds + carriers + agencies + vendors + Employees=producers) needing a record-type dispatcher; `VRNA__Claim__c` singular does NOT exist |
+| **Resolved on review** | 1 | NPN identity path: NPN lives on `Account` (Employee record type) with `User.AccountId` linkage. Deterministic-NPN bootstrap match works; SF source for producers is Employee Account (not User directly). |
 
 ---
 
 ## 1. Critical risks — canonical-model assumptions that the current data does NOT support
 
-### 1.1 NPN is on `Account` in VRNA, not on `User` or `Contact`
+### 1.1 NPN is on `Account` (Employee record type) and linked to `User` — deterministic match path works (clarification 2026-05-12)
 
-**Canonical model assumes:** `canonical_producer.npn` is the gold natural key for producer identity bootstrap (per [[renegade_roadmap/zero-touch/identity-resolution|identity-resolution.md]] tier-2 deterministic match: "Deterministic match by NPN — for producers, NPN is regulator-issued and unique. Confidence 1.0.").
+**Initial finding (corrected):** Earlier inventory said "NPN is on Account, not User/Contact" and treated this as a critical risk requiring downgrade to email-deterministic match. **That was wrong.**
 
-**Reality:** In the Renegade VRNA org, `National_Producer_Number__c` exists on the `Account` object only. No NPN field exists on `User` (the natural producer object) or `Contact`.
+**Reality clarified by parakram 2026-05-12:** NPN is the National Producer Number for the **agents (real human producers)** working on policies. In Renegade's VRNA, NPN-bearing identity sits on the **`Account` object with `Employee` record type** — i.e., Renegade's licensed producers exist in SF as Employee Account records (their staff identity) and are linked to their SF `User` record via `User.AccountId`. The producer-as-licensee identity chain is:
 
-**Why this matters:** The producer identity bootstrap (step 1, GA 2026-06-01) was scoped to: "Pull every `User` row from Auth0... if NPN present (use NPN registry to validate)... For every SF `User` matching an Auth0 sub by email: link." If NPN isn't on `User`, the deterministic-by-NPN match path doesn't work as-described for SF producers. The fallback is `(name, email_hash)` which has lower confidence and produces more `pending_match` rows.
+```
+Real producer (e.g., John Doe, NPN 12345678)
+   ↓
+Employee Account (SF Account where RecordType.DeveloperName = 'Employee', carries NPN field)
+   ↓
+SF User (User.AccountId → Employee Account; their SF login)
+   ↓
+VRNA__Policy__c.VRNA__Primary_Producer__c references User
+```
 
-**Implications:**
-- VRNA's `Account` likely represents **producer-as-business** in some contexts (the agency-the-customer-of-record relationship) — NPN there refers to the agency's NPN, not an individual producer's
-- The actual producer is `VRNA__Policy__c.VRNA__Primary_Producer__c` which references `User` — and User has no NPN
-- **Option A:** add `NPN__c` to `User` in SF (requires VRNA admin work; touches Vertafore-managed package boundary — verify viable)
-- **Option B:** join through `Account` — but this conflates agency NPN with producer NPN, identity semantics get messy
-- **Option C:** seed producer identity from NPN registry (NIPR data) directly, then crosswalk to SF `User` via email instead of NPN
+**Why this works for the canonical model:**
+- `canonical_producer` is NPN-keyed; the gold deterministic match path is intact.
+- The crosswalk records multiple `source_id_kind` values per producer:
+  - `(salesforce, account_id, '001...')` — the Employee Account
+  - `(salesforce, user_id, '005...')` — the SF login
+  - `(npn-registry, npn, '12345678')` — the regulatory identity
+  - `(auth0, sub, 'auth0|...')` — the unified auth identity
+- Bootstrap step 1 (GA 2026-06-01) deterministically matches NPN between NPN registry and Employee Account in SF → confidence 1.0. No downgrade needed.
 
-**Recommendation:** Option C for Phase A. Producers seeded from NPN registry; crosswalk to SF `User` is email-deterministic (confidence 0.95), not NPN-deterministic (confidence 1.0). The 25K-pending-match-rate-limit can absorb the lower confidence. **This downgrades my Item-4 plan from "deterministic by NPN" to "email-deterministic + NPN-registry-validated."**
+**Implications for the projector:**
+- When the SF CDC bridge sees `policy.bound`, it follows: `VRNA__Primary_Producer__c (User Id)` → `User.AccountId (Account Id, Employee type)` → `Account.NPN__c (or equivalent)` → resolve to `canonical_producer` via `identity.crosswalk` lookup on the Account Id (or NPN directly if cached).
+- The Account-overload dispatcher (§1.3) needs to route Employee Account record types to `canonical_producer`, not to `canonical_account` (the insured-relationship table).
 
-**Action:** parakram to confirm with VRNA admin whether `NPN__c` exists on `User` in production (QA org check was negative). If confirmed missing in prod, ADR-013 + identity-resolution.md need an amendment to clarify the producer-identity match method.
+**Action items:**
+- Pre-Phase-A audit (due 2026-05-22) confirms: (a) exact field name on Account for NPN (`National_Producer_Number__c` per inventory), (b) `User.AccountId` is reliably populated for producers, (c) Employee record type DeveloperName value in production.
+- `identity-resolution.md` bootstrap step 1 wording updated to specify Employee Account as the primary SF source for producer identity (not `User` directly).
+
+**Net effect on Phase A plan:** **Item 4 (identity bootstrap timing) stands as written.** Deterministic NPN match works. Dates Jun 1 / Jun 15 / Jul 1 remain feasible if AH-Platform team has capacity. This is a **clarification, not a critical risk** — moved out of risks table.
 
 ### 1.2 Sub-producer is not a first-class object in VRNA
 
@@ -72,15 +89,15 @@ related_adrs:
 
 **Reality:** VRNA `Account` is used for AT LEAST the following semantic kinds — possibly more:
 
-| Account kind | What it represents | Canonical destination |
+| Account kind (likely RecordType) | What it represents | Canonical destination |
 |---|---|---|
 | **Insured (personal)** | An individual customer with policies | `canonical_party` (person) + `canonical_account` (servicing) |
 | **Insured (commercial)** | A business customer with policies | `canonical_party` (organization) + `canonical_account` (servicing) + `canonical_business` |
-| **Carrier** | An insurance carrier as a B2B partner (e.g., Travelers, Liberty Mutual) | `canonical_carrier` (NOT canonical_account or canonical_agency) |
-| **Agency / Producer agency** | Another insurance agency (sub-producer, referral partner) — `National_Producer_Number__c` lives here | `canonical_agency` + `canonical_producer` (if individual NPN'd) |
+| **Employee** | **Renegade's licensed producers** (staff who are agents on policies). NPN-bearing — see §1.1. Linked to a SF `User` via `User.AccountId`. | **`canonical_producer`** (NPN-keyed) + `canonical_party` (person). Source IDs in crosswalk: `(salesforce, account_id, '001...')` + `(salesforce, user_id, '005...')` |
+| **Carrier** | An insurance carrier as a B2B partner (Travelers, Liberty Mutual, etc.) | `canonical_carrier` (NOT canonical_account or canonical_agency) |
+| **Agency / Producer agency** | Another insurance agency (sub-producer agency, referral partner) | `canonical_agency` (carries agency-level NPN if applicable) |
 | **Sub-producer agency** | A sub-agency in a multi-agency producer relationship | `canonical_agency` (with sub-relationship metadata) |
 | **Vendor** | External partners — Briza, QuoteRush, Amplo, DocuSeal, etc. | Not yet modeled in canonical; likely `canonical_party` (organization) with vendor flag, no `canonical_account` |
-| **Employee / Internal staff** | Renegade staff records (if Account is used for HR-ish things) | `canonical_party` (person) with `is_internal=true` flag; no `canonical_account` |
 | **Prospect / Lead account** | Pre-bind Account record (rare; usually Lead object) | `canonical_lead` or pre-converted `canonical_account` |
 | **Reference / Lookup** | Reference data (e.g., agencies-of-record table maintained as Accounts) | Depends on record type — may be reference data only |
 
@@ -100,10 +117,10 @@ for each Account event:
   record_type = account.RecordType.DeveloperName
   match record_type:
     'Customer_Personal' or 'Customer_Commercial' → canonical_account (insured)
+    'Employee' → canonical_producer (NPN-keyed) + canonical_party (person)
     'Carrier' or 'Insurance_Carrier' → canonical_carrier
     'Agency' or 'Producer_Agency' or 'Sub_Producer' → canonical_agency
     'Vendor' or 'Partner' → canonical_party (organization) with vendor metadata
-    'Employee' or 'Internal' → canonical_party (person) with is_internal=true
     'Prospect' or 'Lead' → canonical_lead
     null or unrecognized → route to dead-letter / pending_review queue; alert
 ```
@@ -326,8 +343,8 @@ These are fields in `field_mapping.py` that map to ARIA today but might fall thr
 Given the critical risks (Section 1) and the existing assets (Section 5), recommended Phase A sequence:
 
 1. **Week 1 (M1 start, 2026-05-13):** Pre-Phase-A field audits — all due 2026-05-22.
-   - Confirm NPN on `User` (likely missing — switch to NPN-registry seeding per §1.1).
-   - Confirm `VRNA__Federal_TaxID__c` on `Account`.
+   - **NPN on Employee Account** (per §1.1): confirm exact field name (`National_Producer_Number__c` per inventory), confirm population rate on Employee record type, confirm `User.AccountId` is reliably populated for producers (the `User → Employee Account → NPN` link path).
+   - Confirm `VRNA__Federal_TaxID__c` on Customer Accounts (commercial).
    - Confirm AH `Agent.npn` + `Agency.fein` populated.
    - **`Account.RecordType.DeveloperName` enumeration** — list every distinct record-type value in prod VRNA + counts per type. Ratify the canonical-aggregate mapping (per §1.3 table) in engineering meeting. **This is a Phase A P0 blocker.**
 2. **Weeks 1–4 (parallel):** AH-Platform team builds identity service v1 (steps 1 + 2 per identity-resolution.md timing). ARIA team scaffolds `canonical` schema migrations + `processed_events` + `sync_checkpoint` extension.
@@ -344,7 +361,7 @@ Adds to the master-plan's 16 open questions:
 
 | # | Question | Driven by |
 |---|---|---|
-| 21 | **NPN field location:** confirm `User.NPN__c` missing in prod VRNA. If missing, ratify NPN-registry-seed + email-crosswalk approach. | §1.1 |
+| 21 | **NPN identity path — resolved 2026-05-12:** NPN lives on `Account` (Employee record type), `User.AccountId` links the producer's SF login to their Employee Account. Deterministic-NPN match works. Audit confirms exact field name + populated linkage. | §1.1 |
 | 22 | **Sub-producer modeling:** Phase A goes with `sub_producer_ids UUID[]` denorm on canonical_policy; Phase D adds junction. Confirm acceptable. | §1.2 |
 | 23 | **VRNA Account discriminator — Phase A P0 blocker.** SF `Account` represents AT LEAST insureds (personal + commercial), carriers, agencies/sub-producers, vendors, employees, prospects — possibly more. Projector must dispatch to `canonical_account` / `canonical_carrier` / `canonical_agency` / `canonical_party` / `canonical_lead` based on `Account.RecordType.DeveloperName`. Enumerate record types in audit (due 2026-05-22); ratify mapping table. | §1.3, §3.1 |
 | 24 | **Hourly matview refresh vs event-driven projection:** keep hourly cadence in Phase A or move to event-driven? | §6 |

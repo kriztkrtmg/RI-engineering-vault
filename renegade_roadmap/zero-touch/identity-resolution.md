@@ -179,10 +179,27 @@ For 60K existing policies + N agencies + M agents already live across SF, Agency
 **Bootstrap phasing is the rollout of the identity service itself — NOT the same as the ARIA-as-Brain program's Phase A/B/C/D.** Identity bootstrap is a Phase A *pre-requisite*, owned by the AH-Platform team per ADR-004 §6.
 
 ### Bootstrap step 1 — High-trust deterministic seeding (GA 2026-06-01)
-- Pull every `User` row from Auth0. For each: create `canonical_party` of type `producer` if NPN present (use NPN registry to validate); else `person`. Crosswalk Auth0 sub.
-- For every SF `User` matching an Auth0 sub by email: link.
-- For every NPN producer in NPN-registry data: link to canonical producer where NPN matches.
-- For every AgencyHeight `Agent` with an Auth0 user: link.
+
+**Producer identity path in VRNA (clarified 2026-05-12):** NPN-bearing producer identity lives on SF `Account` with `RecordType.DeveloperName = 'Employee'` (Renegade's licensed staff). `User.AccountId` links the producer's SF login (`User` record) to their Employee Account. The deterministic identity chain is:
+
+```
+NPN registry / NIPR  ──► canonical_party (producer)  ──► canonical_producer
+                              ▲                              ▲
+                              │ crosswalk: (salesforce, account_id, '001...')
+                              │                              │
+SF Employee Account (RecordType=Employee, has NPN field)     │ crosswalk: (salesforce, user_id, '005...')
+                              │                              │
+                              └── User.AccountId ──► SF User (login)
+                              │
+                              └── crosswalk: (auth0, sub, 'auth0|...')
+```
+
+**Bootstrap actions:**
+- Pull every NPN-registry (NIPR) row for licensed producers. Create `canonical_party` of type `producer`; assign `renegade_party_id`. This is the source-of-record for NPN — confidence 1.0 by construction.
+- Pull every SF `Account` with `RecordType.DeveloperName = 'Employee'` and a populated NPN field. Crosswalk to the canonical producer by NPN exact match → confidence 1.0.
+- Follow `User.AccountId` from each Employee Account to populate the `(salesforce, user_id)` crosswalk row. The SF User Id is what `VRNA__Policy__c.VRNA__Primary_Producer__c` references at projection time.
+- Pull every Auth0 `User` row. For each Auth0 sub matching an SF User by verified email: link via `(auth0, sub)` crosswalk row → confidence 0.95.
+- Pull every AgencyHeight `Agent` row. Crosswalk by NPN (deterministic 1.0) when present, else verified email (0.95).
 
 ### Bootstrap step 2 — Insured seeding (GA 2026-06-15)
 - For every SF `Contact` with `Account` (insured side, not agent side): create `canonical_party` of type `person`. Crosswalk SF contact_id and account_id.
