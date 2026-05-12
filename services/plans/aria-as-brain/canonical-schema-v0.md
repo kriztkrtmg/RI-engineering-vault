@@ -741,6 +741,69 @@ Plus matviews under `read` schema (extended from today's 6 ARIA matviews).
 
 ---
 
+## Field-mapping deliverables (per-source-object)
+
+The DDL above defines **structure**. Per-field mapping decisions (which source field becomes a Tier 1 typed column vs Tier 2 `ext JSONB` vs Tier 3 `metadata JSONB` vs Tier 4 drop) live in companion docs, one per source object — see [[services/plans/aria-as-brain/canonical-vs-aria-vs-salesforce-evaluation#9. Field-mapping scale — what's been triaged vs what's pending|evaluation §9]] for the methodology.
+
+Concrete counts (VRNA, from SFDX field-file inventory 2026-05-12):
+
+| Source object | Custom field count | Currently mapped in ARIA | Gap |
+|---|---|---|---|
+| `VRNA__Policy__c` | 255 | 45 (POLICY_FIELDS) | ~210 untriaged |
+| `Account` | 310 | ~0 (only nested lookups) | ~310 untriaged |
+| `Contact` | 25 | partial | small gap |
+| `VRNA__Change_Request_Endorsement__c` | 21 | 7 | small gap |
+| Vehicle / Driver / Coverage / Claim / Commission | small per object | mostly mapped | minimal |
+
+**Phase A constraint:** Tier 1 column set for `canonical.policy` and `canonical.account` must be ratified before the SF CDC bridge writes its first event. Tier 2/3 fields can be added via additive ALTER as field-mapping docs land per object.
+
+## PCH (Policy Change History) ingestion
+
+VRNA has three independent change-history surfaces. Mapping to canonical:
+
+| Source | Maps to |
+|---|---|
+| **SF Field History Tracking** on `VRNA__Policy__c` (`VRNA__Policy__History`) | Version increments on `canonical.policy_history` for tracked Tier 1 fields. SF limit: max 20 fields tracked per object — audit which 20 in production. |
+| **SF Field History Tracking** on `Account` (`AccountHistory`) | Version increments on `canonical.account_history` / `canonical.producer_history` / `canonical.party_history` depending on Account RecordType (see §1.3 dispatcher in evaluation doc) |
+| **Custom audit objects** — `Compliance_Audit__c`, `Finance_Audit__c`, `Payment_Confirmation_History__c` | New `canonical.audit_event` aggregate with `audit_type` discriminator (recommended), OR per-domain aggregates. Eng meeting decides. |
+| **`VRNA__Change_Request_Endorsement__c`** | Already maps to `canonical.endorsement` aggregate (Phase B) — not "history" per se but a change-request event series. |
+
+**Ingestion path for SF Field History Tracking:**
+
+```sql
+-- Hypothetical canonical.audit_event for custom audit objects
+CREATE TABLE canonical.audit_event (
+  aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  version           BIGINT NOT NULL DEFAULT 1,
+  effective_at      TIMESTAMPTZ NOT NULL,
+  known_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  known_until       TIMESTAMPTZ,
+  source_system     TEXT NOT NULL,
+  source_id         TEXT NOT NULL,
+  event_id          UUID NOT NULL,
+
+  audit_type        TEXT NOT NULL CHECK (audit_type IN ('compliance','finance','payment_confirmation','field_history')),
+  target_aggregate_id   UUID,                -- canonical_id of audited record
+  target_aggregate_type TEXT,                -- 'policy','account','producer',...
+  actor_party_id    UUID,                    -- who initiated the change
+  field_name        TEXT,                    -- for field_history type only
+  old_value         TEXT,                    -- for field_history type only
+  new_value         TEXT,                    -- for field_history type only
+  payload           JSONB,                   -- domain-specific audit details
+  occurred_at       TIMESTAMPTZ NOT NULL,
+
+  metadata          JSONB DEFAULT '{}'::jsonb,
+  deleted_at        TIMESTAMPTZ,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ON canonical.audit_event (target_aggregate_id, occurred_at);
+CREATE INDEX ON canonical.audit_event (audit_type, occurred_at);
+CREATE INDEX ON canonical.audit_event (actor_party_id);
+```
+
+**ADR-013 hot-set interaction:** Field-change events are NOT in the Phase A or Phase B hot-set (which is status changes + child-entity changes + identity events). Field-history flows via the 5-minute Bulk API long-tail path. Acceptable for analytical history; revisit at Gate G2 if any agent needs sub-minute field-change reactions.
+
 ## Open design questions (mostly Q9 from master plan)
 
 1. **Aggregate decomposition strategy** — which wire-schema entities become first-class aggregates vs JSONB columns on parent. Spelled out per-entity above; ratify in engineering meeting.

@@ -369,7 +369,131 @@ Adds to the master-plan's 16 open questions:
 
 ---
 
-## 9. Bottom-line summary
+## 9. Field-mapping scale — what's been triaged vs what's pending (added 2026-05-12)
+
+**Honest state.** This evaluation and the schema-v0 doc define structure (tables, FKs, types, indexes). They do NOT define a full field-level mapping. The actual count is:
+
+| Source object | Custom field count | Mapped in ARIA today (`field_mapping.py`) | Coverage |
+|---|---|---|---|
+| `VRNA__Policy__c` | **255** | 45 (POLICY_FIELDS) | **18%** |
+| `Account` (VRNA org) | **310** | 0 (pulled via nested lookups on Policy only) | **~0%** |
+| `Contact` | 25 | (via nested lookups) | partial |
+| `VRNA__Change_Request_Endorsement__c` | 21 | 7 (ENDORSEMENT_FIELDS) | 33% |
+| `VRNA__Coverage__c` | (small) | 7 (COVERAGE_FIELDS) | most |
+| `VRNA__PL_Vehicle__c` / `VRNA__PL_Schedule__c` | (small) | 12 / 9 | most |
+| `VRNA__Claims__c` | (small) | 9 (CLAIM_FIELDS) | most |
+| `VRNA__Producer_Sub_Producer_Commission_Rate__c` | (small) | 6 (COMMISSION_FIELDS) | most |
+| PCH sources (SF Field History + custom audit objects) | — | 0 | **0%** |
+
+So ~210 Policy fields and ~310 Account fields are unmapped. Most exist in production VRNA, hold real customer/policy data, and have no defined canonical destination. The schema doc's pattern of "ext JSONB for long-tail" is correct architecturally but is **not a substitute for a real triage decision per field.**
+
+### Proposed triage methodology
+
+Each field sorts into one of four tiers. Engineering meeting ratifies the methodology, not every individual field decision.
+
+**Tier 1 — Typed column on canonical aggregate.** Field is one or more of:
+- Queried by an analytics SQL template (today's 9 reports + planned Analytics Agent tools)
+- Used in identity/crosswalk lookup (NPN, FEIN, email, license_number, VIN, etc.)
+- Filters RAG retrieval (`lob`, `state`, `zip`, `status`, etc.)
+- Enforces tenancy scope (`agency_id`, `branch`)
+- Used by an MCP intent tool (`find_renewal_candidates`, etc.)
+- Used in Radar dashboard active filter
+- Load-bearing for an existing ARIA matview
+- Used by Flash Quote / estimation engine
+
+Expected count: **~50–70 typed columns per major aggregate** (Policy, Account).
+
+**Tier 2 — `ext JSONB` column.** Field is:
+- Source-specific overflow useful at projection time but not query-time
+- LOB-specific extension (life-only, trucking-only) not used by general analytics
+- Potentially promotable to Tier 1 if usage emerges later
+- Carrier-specific or external-integration payload (Briza, QuoteRush)
+
+Expected count: **~100–150 fields per major aggregate**.
+
+**Tier 3 — `metadata JSONB` column.** Field is:
+- Audit/lineage only (CreatedById, LastModifiedById, OwnerId — provenance, not business value)
+- SF system fields not directly business-meaningful
+- Source-event metadata kept for replay debugging
+
+Expected count: **~30–50 fields per major aggregate**.
+
+**Tier 4 — Drop.** Field is:
+- Computable from other canonical fields (SF formula fields recomputable from typed columns)
+- Deprecated / 0% populated in production
+- Pure UI hint (display label, helptext mirror, picklist override)
+- Legacy carrier-specific blob (e.g., Cosmos `safeco_jb` / `mercury_jb` per ADR-004)
+
+Expected count: **~50–100 fields per major aggregate**. **Tier 4 requires explicit eng-meeting justification** — once dropped, the field can be re-promoted later from L0 mirror, but the projector won't actively map it.
+
+### Per-object field-mapping deliverables
+
+A separate companion doc per major source object, each enumerating every field with tier + canonical destination + mapping rule. Each doc is a 4-column table: `Source field | Tier | Canonical destination | Mapping rule`. Existing `field_mapping.py` mappings seed Tier 1 for the 45 Policy fields already known.
+
+- `services/plans/aria-as-brain/field-mapping-vrna-policy.md` (255 fields — the big one)
+- `services/plans/aria-as-brain/field-mapping-vrna-account.md` (310 fields, with discriminator-aware mapping per RecordType per §1.3)
+- `services/plans/aria-as-brain/field-mapping-vrna-contact.md`
+- `services/plans/aria-as-brain/field-mapping-vrna-endorsement.md`
+- `services/plans/aria-as-brain/field-mapping-vrna-coverage.md`
+- `services/plans/aria-as-brain/field-mapping-vrna-driver-vehicle-property.md`
+- `services/plans/aria-as-brain/field-mapping-vrna-claim.md`
+- `services/plans/aria-as-brain/field-mapping-vrna-commission.md`
+- `services/plans/aria-as-brain/field-mapping-ah-platform-account.md`
+- `services/plans/aria-as-brain/field-mapping-ah-platform-policy.md`
+- `services/plans/aria-as-brain/field-mapping-ah-platform-lead.md`
+- `services/plans/aria-as-brain/field-mapping-ah-legacy.md`
+
+**Estimated effort:**
+
+- Policy (255 fields): ~3 engineer-days triage + ~1 day eng review = **~1 engineer-week**
+- Account (310 fields, discriminator-aware per record type): ~5 engineer-days + ~2 days eng review = **~1.5 engineer-weeks**
+- Endorsement / Coverage / Driver / Vehicle / Property / Claim (smaller): ~1 day each = **~1 week total**
+- AH-Platform and AH-legacy entities (smaller per-entity, more entities): **~1 week total**
+
+**Total: ~4–5 engineer-weeks** to land field-mapping docs across all source objects. Parallelizable across engineers.
+
+**Phase A consideration:** the SF CDC bridge can ship with Tier 1 fields only and add Tier 2 fields as additive ALTERs later. So field-triage doesn't gate the bridge launch — but Tier 1 column list for `canonical.policy` must be ratified before the bridge writes its first event.
+
+### PCH (Policy Change History) — currently underspecified in schema doc
+
+VRNA has three independent change-history surfaces, each with different shape:
+
+| Source | Shape | What it captures |
+|---|---|---|
+| **SF Field History Tracking** on `VRNA__Policy__c` | system-managed `VRNA__Policy__History` rows: `(parent, field, old_value, new_value, changed_at, changed_by)` | Field-level deltas, **max 20 fields tracked per object (SF limit)** |
+| **SF Field History Tracking** on `Account` | `AccountHistory` rows | Same shape, on Account |
+| **Custom audit objects** in VRNA | `Compliance_Audit__c`, `Finance_Audit__c`, `Payment_Confirmation_History__c` | Domain-specific audit trails — not the same as field-level history |
+| **Change request object** | `VRNA__Change_Request_Endorsement__c` | Already maps to `canonical.endorsement` aggregate |
+
+**The schema-v0 doc treats `_history` tables (e.g., `canonical.policy_history`) as bi-temporal version history of the canonical aggregate.** That's the right architectural pattern. But the doc doesn't specify HOW the three VRNA history sources project. Three concrete mappings:
+
+1. **SF Field History Tracking → `canonical.policy_history` version increments.** When a tracked Tier 1 field changes, projector writes a new version of `canonical.policy` and inserts a row into `canonical.policy_history`. Same for `canonical.account_history`. **Critical open question:** which 20 fields are tracked in production VRNA Policy? Affects what Tier 1 columns get history coverage. (Confirm via `make sf-describe` audit.)
+2. **Custom audit objects** (`Compliance_Audit__c`, `Finance_Audit__c`, `Payment_Confirmation_History__c`) — map to either:
+   - **A unified `canonical.audit_event` aggregate** (cleaner; discriminator-based per audit_type), OR
+   - **Per-domain aggregates** (`canonical.compliance_audit`, `canonical.finance_audit`, `canonical.payment_history`) — keeps domain separation
+   - Engineering meeting decides; recommend unified with `audit_type` discriminator.
+3. **ARIA's existing `policy_change_history` table** (referenced in ADR-003) — under canonical, this becomes `canonical.policy_history`. The PCH ingestion pipeline rewires from "polling SF for changes" to "consuming SF Field History Tracking events on the canonical event bus."
+
+**ADR-013 doesn't explicitly include field-change events in the hot-set.** The 6 Phase A events are status changes (bind/cancel/lapse) + child-entity changes (endorsement applied, quote received) + identity (account merged). **Field-level changes are NOT in the hot set.** Two options:
+
+- **Option A:** Field History changes flow through 5-min Bulk API pull (long-tail). Up to 5-min lag for analytical history. Acceptable for most use cases.
+- **Option B:** Add `policy.field_changed` as a Phase B hot-set event. Counts against the 25K cap × subscriber. Validate volume at Gate G2.
+
+**Recommendation:** Option A for Phase A; revisit at Gate G2.
+
+### Open questions added to engineering meeting list
+
+| # | Question | Driven by |
+|---|---|---|
+| 26 | **Field-triage process owner and cadence** — who runs the triage (ARIA team? AH-Platform team? Joint task?), what's the review process, does Tier 1 ratification gate Phase A SF CDC bridge launch? | §9 field-mapping |
+| 27 | **PCH source authority** — for `canonical.policy_history`, is SF Field History Tracking the canonical source, or do we also project from custom audit objects? How does the 20-tracked-fields SF limit interact with our Tier 1 ~50-column list? | §9 PCH |
+| 28 | **Custom audit objects routing** — `Compliance_Audit__c`, `Finance_Audit__c`, `Payment_Confirmation_History__c`: unified `canonical.audit_event` aggregate (discriminator-based) or per-domain aggregates? | §9 PCH |
+| 29 | **AccountHistory under Account discriminator** — `AccountHistory` rows on `Account` records of record type 'Employee' (=producer) project where? `canonical.producer_history`? `canonical.party_history`? Both? Affects identity-vs-business audit semantics. | §1.3 + §9 PCH |
+| 30 | **20-tracked-fields SF limit per object** — Salesforce allows max 20 fields with Field History Tracking. Which 20 on `VRNA__Policy__c` are tracked in production? Which on `Account`? Production audit needed. | §9 PCH |
+
+---
+
+## 10. Bottom-line summary
 
 - **The canonical model is ~70% buildable from existing ARIA + VRNA patterns** (status whitelists, Radar filter, matview pattern, pgvector RAG, MCP server). The architectural shifts are bi-temporal + event-driven projection + identity-resolved canonical UUIDs.
 - **The biggest unlock is `party` + `account` separation** — enables the customer-portal cross-agency view that doesn't exist today.
