@@ -48,17 +48,17 @@ Every canonical aggregate table follows the **bi-temporal head + version + histo
 Every aggregate gets a `_history` table with identical columns + `history_id UUID PRIMARY KEY DEFAULT gen_random_uuid()` and `UNIQUE (aggregate_id, version)` for replay safety. Head row upserts via:
 
 ```sql
-INSERT INTO canonical.canonical_policy (...) VALUES (...)
+INSERT INTO canonical.policy (...) VALUES (...)
 ON CONFLICT (aggregate_id) DO UPDATE SET
   version = excluded.version,
   effective_at = excluded.effective_at,
   ...
   known_until = NULL,
   updated_at = now()
-WHERE excluded.version > canonical.canonical_policy.version;
+WHERE excluded.version > canonical.policy.version;
 
 -- And in the same transaction:
-INSERT INTO canonical.canonical_policy_history (...) VALUES (...);
+INSERT INTO canonical.policy_history (...) VALUES (...);
 ```
 
 ### FK semantics
@@ -94,7 +94,7 @@ Three Postgres schemas:
 
 ```sql
 -- Master party records
-CREATE TABLE identity.canonical_party (
+CREATE TABLE identity.party (
   renegade_party_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   party_type        TEXT NOT NULL CHECK (party_type IN ('person','organization','agency','producer')),
   status            TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','merged','deleted')),
@@ -103,7 +103,7 @@ CREATE TABLE identity.canonical_party (
   display_name      TEXT,
   npn               TEXT,    -- producer-type only
   ein               TEXT,    -- organization/agency only
-  merged_into       UUID REFERENCES identity.canonical_party(renegade_party_id),
+  merged_into       UUID REFERENCES identity.party(renegade_party_id),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   metadata          JSONB DEFAULT '{}'::jsonb
@@ -113,7 +113,7 @@ CREATE TABLE identity.canonical_party (
 -- UNIQUE constraint on (source_system, source_id_kind, source_id) is the load-bearing
 -- guarantee that one source record cannot produce two canonical IDs.
 CREATE TABLE identity.crosswalk (
-  renegade_party_id UUID NOT NULL REFERENCES identity.canonical_party,
+  renegade_party_id UUID NOT NULL REFERENCES identity.party,
   source_system     TEXT NOT NULL,
   source_id_kind    TEXT NOT NULL,
   source_id         TEXT NOT NULL,
@@ -133,10 +133,10 @@ CREATE TABLE identity.merge_log    (...);   -- merge audit, append-only
 
 ## Phase A canonical aggregates — `canonical` schema
 
-### `canonical.canonical_carrier` (reference data; no version, no history)
+### `canonical.carrier` (reference data; no version, no history)
 
 ```sql
-CREATE TABLE canonical.canonical_carrier (
+CREATE TABLE canonical.carrier (
   aggregate_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   naic_code        TEXT UNIQUE,
   name             TEXT NOT NULL,
@@ -148,12 +148,12 @@ CREATE TABLE canonical.canonical_carrier (
 );
 ```
 
-### `canonical.canonical_agency`
+### `canonical.agency`
 
 The agency-as-business-partner (distinct from agency-as-insured).
 
 ```sql
-CREATE TABLE canonical.canonical_agency (
+CREATE TABLE canonical.agency (
   -- Bi-temporal + lineage (boilerplate)
   aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version           BIGINT NOT NULL DEFAULT 1,
@@ -165,7 +165,7 @@ CREATE TABLE canonical.canonical_agency (
   event_id          UUID NOT NULL,
 
   -- Identity
-  renegade_party_id UUID NOT NULL REFERENCES identity.canonical_party(renegade_party_id),
+  renegade_party_id UUID NOT NULL REFERENCES identity.party(renegade_party_id),
   fein              TEXT,                     -- natural key
   legal_name        TEXT NOT NULL,
   dba_name          TEXT,
@@ -187,15 +187,15 @@ CREATE TABLE canonical.canonical_agency (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX ON canonical.canonical_agency (fein) WHERE fein IS NOT NULL;
-CREATE INDEX ON canonical.canonical_agency (renegade_party_id);
-CREATE INDEX ON canonical.canonical_agency (state);
+CREATE INDEX ON canonical.agency (fein) WHERE fein IS NOT NULL;
+CREATE INDEX ON canonical.agency (renegade_party_id);
+CREATE INDEX ON canonical.agency (state);
 
-CREATE TABLE canonical.canonical_agency_history (
+CREATE TABLE canonical.agency_history (
   history_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   aggregate_id UUID NOT NULL,
   version BIGINT NOT NULL,
-  -- all columns from canonical_agency below
+  -- all columns from agency below
   effective_at TIMESTAMPTZ NOT NULL,
   known_at TIMESTAMPTZ NOT NULL,
   known_until TIMESTAMPTZ,
@@ -220,15 +220,15 @@ CREATE TABLE canonical.canonical_agency_history (
   updated_at TIMESTAMPTZ NOT NULL,
   UNIQUE (aggregate_id, version)
 );
-CREATE INDEX ON canonical.canonical_agency_history (aggregate_id, version DESC);
+CREATE INDEX ON canonical.agency_history (aggregate_id, version DESC);
 ```
 
-### `canonical.canonical_producer`
+### `canonical.producer`
 
 The licensed agent (NPN-keyed natural identity).
 
 ```sql
-CREATE TABLE canonical.canonical_producer (
+CREATE TABLE canonical.producer (
   -- Bi-temporal + lineage (boilerplate)
   aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version           BIGINT NOT NULL DEFAULT 1,
@@ -240,7 +240,7 @@ CREATE TABLE canonical.canonical_producer (
   event_id          UUID NOT NULL,
 
   -- Identity
-  renegade_party_id UUID NOT NULL REFERENCES identity.canonical_party(renegade_party_id),
+  renegade_party_id UUID NOT NULL REFERENCES identity.party(renegade_party_id),
   npn               TEXT UNIQUE NOT NULL,     -- gold natural key
   first_name        TEXT,
   last_name         TEXT,
@@ -253,7 +253,7 @@ CREATE TABLE canonical.canonical_producer (
   lines_of_authority TEXT[],
 
   -- Affiliation
-  primary_agency_id UUID REFERENCES canonical.canonical_agency(aggregate_id),
+  primary_agency_id UUID REFERENCES canonical.agency(aggregate_id),
 
   -- Lifecycle
   is_active         BOOLEAN NOT NULL DEFAULT true,
@@ -265,19 +265,19 @@ CREATE TABLE canonical.canonical_producer (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX ON canonical.canonical_producer (renegade_party_id);
-CREATE INDEX ON canonical.canonical_producer (primary_agency_id);
-CREATE INDEX ON canonical.canonical_producer USING GIN (license_states);
+CREATE INDEX ON canonical.producer (renegade_party_id);
+CREATE INDEX ON canonical.producer (primary_agency_id);
+CREATE INDEX ON canonical.producer USING GIN (license_states);
 
-CREATE TABLE canonical.canonical_producer_history (...);  -- same shape pattern
+CREATE TABLE canonical.producer_history (...);  -- same shape pattern
 ```
 
-### `canonical.canonical_account`
+### `canonical.account`
 
 The producer-customer-agency servicing relationship. **One row per relationship, not per person** (see [[renegade_roadmap/zero-touch/identity-resolution#Party vs account — load-bearing distinction|identity-resolution doc]] for the party-vs-account separation).
 
 ```sql
-CREATE TABLE canonical.canonical_account (
+CREATE TABLE canonical.account (
   -- Bi-temporal + lineage
   aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version           BIGINT NOT NULL DEFAULT 1,
@@ -289,9 +289,9 @@ CREATE TABLE canonical.canonical_account (
   event_id          UUID NOT NULL,
 
   -- Identity — the SERVICING RELATIONSHIP, not the person
-  renegade_party_id UUID NOT NULL REFERENCES identity.canonical_party(renegade_party_id),
-  agency_id         UUID NOT NULL REFERENCES canonical.canonical_agency(aggregate_id),
-  primary_producer_id UUID REFERENCES canonical.canonical_producer(aggregate_id),
+  renegade_party_id UUID NOT NULL REFERENCES identity.party(renegade_party_id),
+  agency_id         UUID NOT NULL REFERENCES canonical.agency(aggregate_id),
+  primary_producer_id UUID REFERENCES canonical.producer(aggregate_id),
 
   -- Account kind discriminator
   account_kind      TEXT NOT NULL CHECK (account_kind IN ('individual','commercial')),
@@ -326,22 +326,22 @@ CREATE TABLE canonical.canonical_account (
 );
 
 -- Same party can have multiple accounts at different agencies
-CREATE UNIQUE INDEX ON canonical.canonical_account (renegade_party_id, agency_id, source_system, source_id);
-CREATE INDEX ON canonical.canonical_account (renegade_party_id);
-CREATE INDEX ON canonical.canonical_account (agency_id);                   -- tenancy scope filter
-CREATE INDEX ON canonical.canonical_account (primary_producer_id);
-CREATE INDEX ON canonical.canonical_account (fein) WHERE fein IS NOT NULL;
-CREATE INDEX ON canonical.canonical_account (state, status);
+CREATE UNIQUE INDEX ON canonical.account (renegade_party_id, agency_id, source_system, source_id);
+CREATE INDEX ON canonical.account (renegade_party_id);
+CREATE INDEX ON canonical.account (agency_id);                   -- tenancy scope filter
+CREATE INDEX ON canonical.account (primary_producer_id);
+CREATE INDEX ON canonical.account (fein) WHERE fein IS NOT NULL;
+CREATE INDEX ON canonical.account (state, status);
 
-CREATE TABLE canonical.canonical_account_history (...);
+CREATE TABLE canonical.account_history (...);
 ```
 
-### `canonical.canonical_policy`
+### `canonical.policy`
 
 The bound contract.
 
 ```sql
-CREATE TABLE canonical.canonical_policy (
+CREATE TABLE canonical.policy (
   -- Bi-temporal + lineage
   aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version           BIGINT NOT NULL DEFAULT 1,
@@ -353,13 +353,13 @@ CREATE TABLE canonical.canonical_policy (
   event_id          UUID NOT NULL,
 
   -- Relationships
-  account_id        UUID NOT NULL REFERENCES canonical.canonical_account(aggregate_id),
-  agency_id         UUID NOT NULL REFERENCES canonical.canonical_agency(aggregate_id),   -- denorm for tenancy
-  primary_producer_id UUID NOT NULL REFERENCES canonical.canonical_producer(aggregate_id),
+  account_id        UUID NOT NULL REFERENCES canonical.account(aggregate_id),
+  agency_id         UUID NOT NULL REFERENCES canonical.agency(aggregate_id),   -- denorm for tenancy
+  primary_producer_id UUID NOT NULL REFERENCES canonical.producer(aggregate_id),
   sub_producer_ids  UUID[] DEFAULT '{}',                                                  -- FK array
-  carrier_id        UUID REFERENCES canonical.canonical_carrier(aggregate_id),
-  prior_policy_id   UUID REFERENCES canonical.canonical_policy(aggregate_id),
-  superseded_by_id  UUID REFERENCES canonical.canonical_policy(aggregate_id),
+  carrier_id        UUID REFERENCES canonical.carrier(aggregate_id),
+  prior_policy_id   UUID REFERENCES canonical.policy(aggregate_id),
+  superseded_by_id  UUID REFERENCES canonical.policy(aggregate_id),
 
   -- Policy identity
   policy_number     TEXT NOT NULL,
@@ -390,7 +390,7 @@ CREATE TABLE canonical.canonical_policy (
   premium_initial   NUMERIC(14,2),            -- bound amount; Radar "Total Premium"
   commission_split  JSONB,                    -- {producer_id: pct, sub_producer_id: pct}
 
-  -- Risk subject (denorm; canonical_asset has details)
+  -- Risk subject (denorm; asset has details)
   risk_state        VARCHAR(2),
   city              TEXT,
   zip               TEXT,
@@ -415,34 +415,34 @@ CREATE TABLE canonical.canonical_policy (
 );
 
 -- Indexes
-CREATE UNIQUE INDEX ON canonical.canonical_policy (policy_number, source_system);
-CREATE INDEX ON canonical.canonical_policy (account_id);
-CREATE INDEX ON canonical.canonical_policy (agency_id, status);                       -- tenancy + filter
-CREATE INDEX ON canonical.canonical_policy (primary_producer_id);
-CREATE INDEX ON canonical.canonical_policy (carrier_id);
-CREATE INDEX ON canonical.canonical_policy (line_of_business, status);
-CREATE INDEX ON canonical.canonical_policy (effective_date, expiration_date);
-CREATE INDEX ON canonical.canonical_policy (expiration_date) WHERE status IN ('written','bound_pending');  -- renewal scans
-CREATE INDEX ON canonical.canonical_policy USING GIN (coverage_types);
-CREATE INDEX ON canonical.canonical_policy USING GIN (sub_producer_ids);
-CREATE INDEX ON canonical.canonical_policy (aggregate_id, known_until DESC, effective_at DESC);  -- as-of queries
+CREATE UNIQUE INDEX ON canonical.policy (policy_number, source_system);
+CREATE INDEX ON canonical.policy (account_id);
+CREATE INDEX ON canonical.policy (agency_id, status);                       -- tenancy + filter
+CREATE INDEX ON canonical.policy (primary_producer_id);
+CREATE INDEX ON canonical.policy (carrier_id);
+CREATE INDEX ON canonical.policy (line_of_business, status);
+CREATE INDEX ON canonical.policy (effective_date, expiration_date);
+CREATE INDEX ON canonical.policy (expiration_date) WHERE status IN ('written','bound_pending');  -- renewal scans
+CREATE INDEX ON canonical.policy USING GIN (coverage_types);
+CREATE INDEX ON canonical.policy USING GIN (sub_producer_ids);
+CREATE INDEX ON canonical.policy (aggregate_id, known_until DESC, effective_at DESC);  -- as-of queries
 
 -- Radar active filter (most-common analytics predicate; partial index)
-CREATE INDEX ON canonical.canonical_policy (agency_id, expiration_date)
+CREATE INDEX ON canonical.policy (agency_id, expiration_date)
   WHERE ccv_policy = false
     AND package_type IN ('Monoline','Package Parent')
     AND record_type LIKE 'Written%'
     AND is_test_data = false;
 
-CREATE TABLE canonical.canonical_policy_history (...);
+CREATE TABLE canonical.policy_history (...);
 ```
 
-### `canonical.canonical_lead`
+### `canonical.lead`
 
 Pre-bind intake.
 
 ```sql
-CREATE TABLE canonical.canonical_lead (
+CREATE TABLE canonical.lead (
   -- Bi-temporal + lineage
   aggregate_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   version           BIGINT NOT NULL DEFAULT 1,
@@ -454,10 +454,10 @@ CREATE TABLE canonical.canonical_lead (
   event_id          UUID NOT NULL,
 
   -- Relationships
-  renegade_party_id UUID REFERENCES identity.canonical_party(renegade_party_id),  -- nullable until resolved
-  agency_id         UUID NOT NULL REFERENCES canonical.canonical_agency(aggregate_id),
-  assigned_producer_id UUID REFERENCES canonical.canonical_producer(aggregate_id),
-  account_id        UUID REFERENCES canonical.canonical_account(aggregate_id),
+  renegade_party_id UUID REFERENCES identity.party(renegade_party_id),  -- nullable until resolved
+  agency_id         UUID NOT NULL REFERENCES canonical.agency(aggregate_id),
+  assigned_producer_id UUID REFERENCES canonical.producer(aggregate_id),
+  account_id        UUID REFERENCES canonical.account(aggregate_id),
 
   -- Lead details
   first_name        TEXT,
@@ -474,7 +474,7 @@ CREATE TABLE canonical.canonical_lead (
   status            TEXT NOT NULL CHECK (status IN ('new','contacted','qualified','converted','disqualified','dead')),
   qualified_at      TIMESTAMPTZ,
   converted_at      TIMESTAMPTZ,
-  converted_to_account_id UUID REFERENCES canonical.canonical_account(aggregate_id),
+  converted_to_account_id UUID REFERENCES canonical.account(aggregate_id),
 
   ext               JSONB DEFAULT '{}'::jsonb,
   metadata          JSONB DEFAULT '{}'::jsonb,
@@ -482,11 +482,11 @@ CREATE TABLE canonical.canonical_lead (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX ON canonical.canonical_lead (agency_id, status);
-CREATE INDEX ON canonical.canonical_lead (assigned_producer_id);
-CREATE INDEX ON canonical.canonical_lead (renegade_party_id);
+CREATE INDEX ON canonical.lead (agency_id, status);
+CREATE INDEX ON canonical.lead (assigned_producer_id);
+CREATE INDEX ON canonical.lead (renegade_party_id);
 
-CREATE TABLE canonical.canonical_lead_history (...);
+CREATE TABLE canonical.lead_history (...);
 ```
 
 ---
@@ -637,85 +637,88 @@ DDL pattern identical to Phase A (bi-temporal + lineage + history table). Field 
 
 ### Phase B (M4–M6)
 
-**`canonical.canonical_quote`** — `policy_id` FK (NULL until bound), `account_id`, `carrier_id`, `submitted_at`, `quoted_premium NUMERIC(14,2)`, `effective_date`, `expiration_date`, `lob`, `status TEXT` (`bound`/`quoted`/`failed`/`declined`), `failure_reason`, `aria_estimate_low/mid/high/confidence` (Flash Quote write-back), `ext JSONB`. Source: `policy.quotedCarriers[]` in `policy-submission/v1`.
+**`canonical.quote`** — `policy_id` FK (NULL until bound), `account_id`, `carrier_id`, `submitted_at`, `quoted_premium NUMERIC(14,2)`, `effective_date`, `expiration_date`, `lob`, `status TEXT` (`bound`/`quoted`/`failed`/`declined`), `failure_reason`, `aria_estimate_low/mid/high/confidence` (Flash Quote write-back), `ext JSONB`. Source: `policy.quotedCarriers[]` in `policy-submission/v1`.
 
-**`canonical.canonical_endorsement`** — `policy_id` FK, `endorsement_number`, `endorsement_type`, `effective_date`, `premium_change NUMERIC(14,2)`, `requested_at`, `applied_at`, `requested_by_party_id`, `status` (`requested`/`approved`/`applied`/`rejected`), `payload JSONB`. Source: `VRNA__Change_Request_Endorsement__c`.
+**`canonical.endorsement`** — `policy_id` FK, `endorsement_number`, `endorsement_type`, `effective_date`, `premium_change NUMERIC(14,2)`, `requested_at`, `applied_at`, `requested_by_party_id`, `status` (`requested`/`approved`/`applied`/`rejected`), `payload JSONB`. Source: `VRNA__Change_Request_Endorsement__c`.
 
-**`canonical.canonical_renewal`** (synthetic — ARIA-emitted) — `policy_id` FK, `renewal_window_start DATE`, `renewal_window_end DATE`, `propensity_score NUMERIC(5,4)`, `status` (`window_opened`/`in_progress`/`renewed`/`lapsed`/`cancelled`), `proposed_policy_id` FK, `decision_log_refs UUID[]`. No `source_system` (synthetic).
+**`canonical.renewal`** (synthetic — ARIA-emitted) — `policy_id` FK, `renewal_window_start DATE`, `renewal_window_end DATE`, `propensity_score NUMERIC(5,4)`, `status` (`window_opened`/`in_progress`/`renewed`/`lapsed`/`cancelled`), `proposed_policy_id` FK, `decision_log_refs UUID[]`. No `source_system` (synthetic).
 
-**`canonical.canonical_opportunity`** — `account_id` FK, `lead_id` FK (nullable), `assigned_producer_id`, `stage`, `expected_premium NUMERIC(14,2)`, `expected_close_date DATE`, `lob`, `discriminator TEXT` (`marketplace`/`binder`). Unified shape across AH `Opportunity` (marketplace) and SF `Opportunity` (binder).
+**`canonical.opportunity`** — `account_id` FK, `lead_id` FK (nullable), `assigned_producer_id`, `stage`, `expected_premium NUMERIC(14,2)`, `expected_close_date DATE`, `lob`, `discriminator TEXT` (`marketplace`/`binder`). Unified shape across AH `Opportunity` (marketplace) and SF `Opportunity` (binder).
 
-**`canonical.canonical_pipeline_stage_transition`** — `opportunity_id` FK, `from_stage`, `to_stage`, `transitioned_by_party_id`, `transitioned_at`. Append-only (no version; each row is an event).
+**`canonical.pipeline_stage_transition`** — `opportunity_id` FK, `from_stage`, `to_stage`, `transitioned_by_party_id`, `transitioned_at`. Append-only (no version; each row is an event).
 
 ### Phase C (M7–M9)
 
-**`canonical.canonical_quote_request`** — marketplace submission view. `account_id`, `assigned_producer_id`, `requested_lob`, `quoted_carriers UUID[]`, `submitted_at`, `status`, `payload JSONB`.
+**`canonical.quote_request`** — marketplace submission view. `account_id`, `assigned_producer_id`, `requested_lob`, `quoted_carriers UUID[]`, `submitted_at`, `status`, `payload JSONB`.
 
-**`canonical.canonical_cancellation`** (synthetic) — `policy_id` FK, `cancellation_type` (`flat`/`pro_rata`/`short_rate`), `effective_date`, `reason_code`, `reason_text`, `refund_amount NUMERIC(14,2)`, `initiated_by_party_id`, `initiated_at`.
+**`canonical.cancellation`** (synthetic) — `policy_id` FK, `cancellation_type` (`flat`/`pro_rata`/`short_rate`), `effective_date`, `reason_code`, `reason_text`, `refund_amount NUMERIC(14,2)`, `initiated_by_party_id`, `initiated_at`.
 
-**`canonical.canonical_payment`** — `account_id` FK, `policy_id` FK, `payment_type` (`agency_bill`/`direct_bill`/`refund`), `amount NUMERIC(14,2)`, `paid_at`, `payment_method`, `gateway_ref`, `status` (`collected`/`failed`/`refunded`).
+**`canonical.payment`** — `account_id` FK, `policy_id` FK, `payment_type` (`agency_bill`/`direct_bill`/`refund`), `amount NUMERIC(14,2)`, `paid_at`, `payment_method`, `gateway_ref`, `status` (`collected`/`failed`/`refunded`).
 
-**`canonical.canonical_subscription`** — agency's subscription to AgencyHeight (distinct from policy premium). `agency_id` FK, `plan_tier`, `seats`, `billing_period_start`, `billing_period_end`, `amount NUMERIC(14,2)`, `status`.
+**`canonical.subscription`** — agency's subscription to AgencyHeight (distinct from policy premium). `agency_id` FK, `plan_tier`, `seats`, `billing_period_start`, `billing_period_end`, `amount NUMERIC(14,2)`, `status`.
 
-**`canonical.canonical_asset`** — discriminator-based. `aggregate_id`, `account_id` FK, `asset_type TEXT CHECK ('vehicle','dwelling')`, vehicle fields (`vin`, `year`, `make`, `model`, `vehicle_class`, `gvwr NUMERIC`), dwelling fields (`address_line1`, `city`, `state`, `zip`, `year_built`, `construction_type`, `square_feet`, `num_stories`), shared `attributes JSONB`.
+**`canonical.asset`** — discriminator-based. `aggregate_id`, `account_id` FK, `asset_type TEXT CHECK ('vehicle','dwelling')`, vehicle fields (`vin`, `year`, `make`, `model`, `vehicle_class`, `gvwr NUMERIC`), dwelling fields (`address_line1`, `city`, `state`, `zip`, `year_built`, `construction_type`, `square_feet`, `num_stories`), shared `attributes JSONB`.
 
-**`canonical.canonical_driver`** (sub-projection of `canonical_party`) — `renegade_party_id` FK, `license_number TEXT` (pgcrypto), `license_state VARCHAR(2)`, `license_class TEXT` (CDL for trucking), `dob DATE`, `relationship_to_insured TEXT`.
+**`canonical.driver`** (sub-projection of `party`) — `renegade_party_id` FK, `license_number TEXT` (pgcrypto), `license_state VARCHAR(2)`, `license_class TEXT` (CDL for trucking), `dob DATE`, `relationship_to_insured TEXT`.
 
-**`canonical.canonical_coverage`** — `policy_id` FK, `coverage_type TEXT`, `limit_amount NUMERIC(14,2)`, `deductible NUMERIC(14,2)`, `premium_allocation NUMERIC(14,2)`, `is_optional BOOLEAN`, `ext JSONB`. Source: `VRNA__Coverage__c`.
+**`canonical.coverage`** — `policy_id` FK, `coverage_type TEXT`, `limit_amount NUMERIC(14,2)`, `deductible NUMERIC(14,2)`, `premium_allocation NUMERIC(14,2)`, `is_optional BOOLEAN`, `ext JSONB`. Source: `VRNA__Coverage__c`.
 
-**`canonical.canonical_communication`** — `from_party_id`, `to_party_id`, `channel` (`email`/`sms`/`voice`), `direction` (`inbound`/`outbound`), `subject`, `body_ref` (S3 URI; body not stored inline), `sent_at`, `delivered_at`, `opened_at`, `replied_at`, `agent_id`.
+**`canonical.communication`** — `from_party_id`, `to_party_id`, `channel` (`email`/`sms`/`voice`), `direction` (`inbound`/`outbound`), `subject`, `body_ref` (S3 URI; body not stored inline), `sent_at`, `delivered_at`, `opened_at`, `replied_at`, `agent_id`.
 
-**`canonical.canonical_document_ref`** (references, not contents) — `account_id` / `policy_id` FK, `document_type` (`declarations`/`id_card`/`loss_run`/`esign_package`/`application`), `storage_uri TEXT`, `mime_type`, `byte_size`, `parsed_at`, `parse_status`.
+**`canonical.document_ref`** (references, not contents) — `account_id` / `policy_id` FK, `document_type` (`declarations`/`id_card`/`loss_run`/`esign_package`/`application`), `storage_uri TEXT`, `mime_type`, `byte_size`, `parsed_at`, `parse_status`.
 
 ### Phase D (M10–M12)
 
-**`canonical.canonical_commission`** — `policy_id` FK, `producer_id` FK, `statement_id`, `period_start DATE`, `period_end DATE`, `gross_premium NUMERIC(14,2)`, `commission_rate NUMERIC(5,4)`, `commission_amount NUMERIC(14,2)`, `split_pct NUMERIC(5,4)`, `paid_at`, `status` (`accrued`/`paid`/`reversed`). Source: `VRNA__Producer_Sub_Producer_Commission_Rate__c`.
+**`canonical.commission`** — `policy_id` FK, `producer_id` FK, `statement_id`, `period_start DATE`, `period_end DATE`, `gross_premium NUMERIC(14,2)`, `commission_rate NUMERIC(5,4)`, `commission_amount NUMERIC(14,2)`, `split_pct NUMERIC(5,4)`, `paid_at`, `status` (`accrued`/`paid`/`reversed`). Source: `VRNA__Producer_Sub_Producer_Commission_Rate__c`.
 
-**`canonical.canonical_claim`** (greenfield) — `policy_id` FK, `claim_number`, `claim_type`, `date_of_loss DATE`, `reported_at`, `amount_reserved NUMERIC(14,2)`, `amount_paid NUMERIC(14,2)`, `status` (`open`/`in_review`/`paid`/`closed`/`denied`), `claimant_party_id`, `narrative_ref TEXT` (S3; full narrative not stored inline due to PII). Source: `VRNA__Claims__c`.
+**`canonical.claim`** (greenfield) — `policy_id` FK, `claim_number`, `claim_type`, `date_of_loss DATE`, `reported_at`, `amount_reserved NUMERIC(14,2)`, `amount_paid NUMERIC(14,2)`, `status` (`open`/`in_review`/`paid`/`closed`/`denied`), `claimant_party_id`, `narrative_ref TEXT` (S3; full narrative not stored inline due to PII). Source: `VRNA__Claims__c`.
 
 ### Subordinate wire-schema entities (Q9 — first-class table vs JSONB)
 
-Open question per master plan Q9. Working assumption: separate tables for queryable entities, JSONB on `canonical_policy.ext` for the rest.
+Open question per master plan Q9. Working assumption: separate tables for queryable entities, JSONB on `policy.ext` for the rest.
 
-- **`canonical.canonical_business`** (commercial-only) — `account_id` FK, `fein`, `naics`, `entity_type`, `years_in_business` — OR fold into `canonical_account.business_attrs JSONB` for `account_kind='commercial'`.
-- **`canonical.canonical_location`** (multi-location: BOP, commercial_property, trucking) — `policy_id` FK, `address_*`, `building_limit NUMERIC(14,2)`, `occupancy_class`, `attributes JSONB`.
-- **`canonical.canonical_beneficiary`** (life-only) — `policy_id` FK, `party_id` FK, `percentage NUMERIC(5,2)`, `relationship`, `is_primary BOOLEAN`. Constraint: percentages sum to 100 per policy.
-- **`canonical.canonical_mortgagee_ref`** (homeowners-only) — `policy_id` FK, `mortgagee_party_id`, `loan_number`, `payment_method`.
-- **`canonical.canonical_trucking_operations`** — `policy_id` FK, `dot_number`, `mc_number`, `fleet_size`, `commodities TEXT[]`, `radius_of_operation`.
-- **`canonical.canonical_general_liability_profile`** — `policy_id` FK, `gross_revenue`, `square_feet`, `num_employees`, `operations_description`.
-- **`canonical.canonical_workers_comp_classification`** — `policy_id` FK, `(ncci_code, payroll_amount, classification_description)` rows.
-- **`canonical.canonical_umbrella_underlying`** (join table) — `umbrella_policy_id` FK, `underlying_policy_id` FK.
+- **`canonical.business`** (commercial-only) — `account_id` FK, `fein`, `naics`, `entity_type`, `years_in_business` — OR fold into `account.business_attrs JSONB` for `account_kind='commercial'`.
+- **`canonical.location`** (multi-location: BOP, commercial_property, trucking) — `policy_id` FK, `address_*`, `building_limit NUMERIC(14,2)`, `occupancy_class`, `attributes JSONB`.
+- **`canonical.beneficiary`** (life-only) — `policy_id` FK, `party_id` FK, `percentage NUMERIC(5,2)`, `relationship`, `is_primary BOOLEAN`. Constraint: percentages sum to 100 per policy.
+- **`canonical.mortgagee_ref`** (homeowners-only) — `policy_id` FK, `mortgagee_party_id`, `loan_number`, `payment_method`.
+- **`canonical.trucking_operations`** — `policy_id` FK, `dot_number`, `mc_number`, `fleet_size`, `commodities TEXT[]`, `radius_of_operation`.
+- **`canonical.general_liability_profile`** — `policy_id` FK, `gross_revenue`, `square_feet`, `num_employees`, `operations_description`.
+- **`canonical.workers_comp_classification`** — `policy_id` FK, `(ncci_code, payroll_amount, classification_description)` rows.
+- **`canonical.umbrella_underlying`** (join table) — `umbrella_policy_id` FK, `underlying_policy_id` FK.
 
 ---
 
 ## Relationship diagram
 
+All tables below are schema-qualified to make the diagram unambiguous.
+
 ```
-                              identity.canonical_party
-                                       ▲
-                                       │
-            ┌──────────────────────────┼──────────────────────────┐
-            │                          │                          │
-canonical_agency  ◄──────  canonical_account  ──────►  canonical_producer
-            ▲                          ▲                          ▲
-            │                          │                          │
-            │                  canonical_lead                     │
-            │                          │                          │
-            │                          ▼                          │
-            │                  canonical_opportunity              │
-            │                          │                          │
-            │                          ▼                          │
-            └─────────────────►  canonical_policy  ◄──────────────┘
-                                       │
-            ┌──────────────────────────┼──────────────────────────┐
-            ▼              ▼           ▼           ▼              ▼
-   canonical_quote  canonical_   canonical_   canonical_   canonical_
-                   endorsement   coverage     asset        claim
-                                                (veh/dwell)
-            │              │           │           │              │
-            ▼              ▼           ▼           ▼              ▼
-   canonical_quote   canonical_  canonical_  canonical_   canonical_
-   _request          renewal     commission  payment      cancellation
+                          identity.party
+                                ▲
+                                │
+       ┌────────────────────────┼────────────────────────┐
+       │                        │                        │
+canonical.agency  ◄─── canonical.account ───►  canonical.producer
+       ▲                        ▲                        ▲
+       │                        │                        │
+       │                 canonical.lead                  │
+       │                        │                        │
+       │                        ▼                        │
+       │              canonical.opportunity              │
+       │                        │                        │
+       │                        ▼                        │
+       └─────────────►  canonical.policy ◄───────────────┘
+                                │
+       ┌────────────────────────┼────────────────────────┐
+       ▼                        ▼                        ▼
+canonical.quote      canonical.endorsement       canonical.coverage
+       ▼                        ▼                        ▼
+canonical.quote_request   canonical.renewal       canonical.asset
+       ▼                        ▼              (vehicle/dwelling)
+canonical.cancellation   canonical.commission           ▼
+                                                  canonical.claim
+                                ▼
+                         canonical.payment
 
 
   trace.decision ────► trace.action_proposal ────► trace.action_outcome
@@ -729,10 +732,10 @@ canonical_agency  ◄──────  canonical_account  ──────�
 
 | Phase | Aggregates added | Cumulative tables (incl. `_history`) |
 |---|---|---|
-| Phase A | identity (4) + canonical_party, canonical_agency, canonical_producer, canonical_account, canonical_policy, canonical_lead, canonical_carrier + operational (5) + trace (5) | ~26 |
-| Phase B | + canonical_quote, canonical_endorsement, canonical_renewal, canonical_opportunity, canonical_pipeline_stage_transition | ~34 |
-| Phase C | + canonical_quote_request, canonical_cancellation, canonical_payment, canonical_subscription, canonical_asset, canonical_driver, canonical_coverage, canonical_communication, canonical_document_ref + wire-schema subordinates | ~55 |
-| Phase D | + canonical_commission, canonical_claim | ~60 |
+| Phase A | identity (4) + party, agency, producer, account, policy, lead, carrier + operational (5) + trace (5) | ~26 |
+| Phase B | + quote, endorsement, renewal, opportunity, pipeline_stage_transition | ~34 |
+| Phase C | + quote_request, cancellation, payment, subscription, asset, driver, coverage, communication, document_ref + wire-schema subordinates | ~55 |
+| Phase D | + commission, claim | ~60 |
 
 Plus matviews under `read` schema (extended from today's 6 ARIA matviews).
 
@@ -741,12 +744,12 @@ Plus matviews under `read` schema (extended from today's 6 ARIA matviews).
 ## Open design questions (mostly Q9 from master plan)
 
 1. **Aggregate decomposition strategy** — which wire-schema entities become first-class aggregates vs JSONB columns on parent. Spelled out per-entity above; ratify in engineering meeting.
-2. **`canonical_account.fein` vs separate `canonical_business`** — commercial customer business attrs as columns or JSONB or own table.
-3. **`canonical_driver` as separate table vs party sub-type** — driver IS a person; per `source-of-authority.md` recommendation, model as person sub-type but keep license fields in a dedicated table.
+2. **`account.fein` vs separate `business`** — commercial customer business attrs as columns or JSONB or own table.
+3. **`driver` as separate table vs party sub-type** — driver IS a person; per `source-of-authority.md` recommendation, model as person sub-type but keep license fields in a dedicated table.
 4. **History table population** — synchronous insert in projector vs trigger-based. Recommend explicit insert in projector for transparency.
-5. **`commission_split` on `canonical_policy` vs `canonical_commission`** — denormalize for fast read or normalize for write integrity. Recommend both (denorm head + full commission table for Phase D analytics).
+5. **`commission_split` on `policy` vs `commission`** — denormalize for fast read or normalize for write integrity. Recommend both (denorm head + full commission table for Phase D analytics).
 6. **Bi-temporal column population semantics** — `effective_at` from source-event timestamp vs from the field's domain timestamp (e.g., policy bind date). Convention: `effective_at` = the moment the FACT became true; for policy bind, that's bind_date; for status changes, that's the SF SystemModstamp.
-7. **`canonical_policy.status` enum vs free-text + `status_enum`** — Phase A leans typed enum; if SF adds new picklist values, additive ALTER. JSONB fallback for unknowns.
+7. **`policy.status` enum vs free-text + `status_enum`** — Phase A leans typed enum; if SF adds new picklist values, additive ALTER. JSONB fallback for unknowns.
 
 ---
 
