@@ -3,8 +3,6 @@ title: CAP REST API — implementation reference
 status: current
 last_reviewed: 2026-05-13
 owner: aman
-source_branch: release/qa-bijaya/1.0.0
-source_commit: 445005f24
 tags: [cap, salesforce, aria, ingestion, contract, reference]
 related_services:
   - "[[services/salesforce]]"
@@ -192,8 +190,8 @@ Validation runs first via `RI_CapApiValidator.validate()` and aggregates all err
 
 | Field | Values |
 |---|---|
-| `policy.lineOfBusiness` | `personal_auto`, `homeowners`, `life`, `commercial_auto`, `bop`, `general_liability`, `commercial_property`, `workers_compensation`, `umbrella`, `trucking` |
-| `policy.department` | `personal`, `commercial`, `benefits` |
+| `policy.lineOfBusiness` | `personal_auto`, `homeowners`, `life`, `commercial_auto`, `bop`, `general_liability`, `commercial_property`, `workers_compensation`, `umbrella`, `trucking` — **constrained by `department`**, see [[department-lob-matrix]] |
+| `policy.department` | `personal`, `commercial`, `benefits` — drives which `lineOfBusiness` values are valid; mismatches return `400 INCONSISTENT_FIELDS` |
 | `policy.term` | `12_months`, `6_months`, `10_years`, `15_years`, `20_years`, `30_years`, `whole`, `universal`, `variable` |
 | `billing.frequency` | `monthly`, `quarterly`, `semi_annual`, `annual` |
 | `billing.type` | `direct_bill`, `agency_bill` |
