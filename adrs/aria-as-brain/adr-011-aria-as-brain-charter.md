@@ -13,6 +13,10 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-014-aria-agent-surface]]"
   - "[[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention]]"
   - "[[adrs/aria-as-brain/adr-016-analytics-agent-and-authorization]]"
+  - "[[adrs/aria-as-brain/adr-017-canonical-schema-namespace]]"
+  - "[[adrs/aria-as-brain/adr-018-wire-schema-family]]"
+  - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
+  - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
 predecessor_adrs:
   - "[[adrs/adr-003-zero-touch-co-build-model]]"
   - "[[adrs/adr-004-canonical-domain-model]]"
