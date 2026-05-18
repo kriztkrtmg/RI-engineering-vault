@@ -88,15 +88,15 @@ Cache layer (Q8): **deferred.** Re-evaluate at Phase C if read p99 exceeds budge
 
 These are tracked in `engineering/backlog.md` until resolved. Repeating here so PM-hat readers see what's pending.
 
-| # | Question | Blocking? | Target |
-|---|---|---|---|
-| O1 | Producer identity in dual-wholesaler model — ADR-004 §6 clarification | not blocking Phase A | Phase B M4 |
-| O2 | Renegade-wholesale-books-in-SF — product + finance ratification | not blocking Phase A | Phase B M4 |
-| O3 | Lead-gen platform design — new service vs SF Lead extension vs fan-out | not blocking Phase A | Phase B M4 |
-| O4 | Cache layer — pre-build or defer? | not blocking | re-evaluate at Phase C |
-| O5 | Trace-store scale — Postgres-only or hybrid? | not blocking | Phase D M10 |
-| O6 | Phase A staffing — full hires or contractors? | yes — gates Phase A start | by 2026-06-01 |
-| O7 | Productization — public-facing canonical schema docs + SDK? | not blocking | Phase D decision gate |
+| #   | Question                                                               | Blocking?                 | Target                 |
+| --- | ---------------------------------------------------------------------- | ------------------------- | ---------------------- |
+| O1  | Producer identity in dual-wholesaler model — ADR-004 §6 clarification  | not blocking Phase A      | Phase B M4             |
+| O2  | Renegade-wholesale-books-in-SF — product + finance ratification        | not blocking Phase A      | Phase B M4             |
+| O3  | Lead-gen platform design — new service vs SF Lead extension vs fan-out | not blocking Phase A      | Phase B M4             |
+| O4  | Cache layer — pre-build or defer?                                      | not blocking              | re-evaluate at Phase C |
+| O5  | Trace-store scale — Postgres-only or hybrid?                           | not blocking              | Phase D M10            |
+| O6  | Phase A staffing — full hires or contractors?                          | yes — gates Phase A start | by 2026-06-01          |
+| O7  | Productization — public-facing canonical schema docs + SDK?            | not blocking              | Phase D decision gate  |
 
 ## References
 
