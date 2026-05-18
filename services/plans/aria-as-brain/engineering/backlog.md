@@ -70,15 +70,15 @@ All ratified at engineering meeting:
 
 | ID | Item | Owner | Status | Blocking Phase A? |
 |---|---|---|---|---|
-| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ⬜ | yes |
+| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (PR #6) | yes |
 | **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
 | **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module | go-dev or python-dev | ⬜ | no (Phase A M2 deliverable) |
 | **P0-023** | Scaffold `aria/services/aria-projector/` module | python-dev or go-dev | ⬜ | no (Phase A M2) |
 | **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module | go-dev | ⬜ | no (Phase A M2) |
-| **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ⬜ | yes |
+| **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ✅ done (PR #6) | yes |
 | **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | ⬜ | no |
-| **P0-027** | Set up `aria-canonical-reader`, `aria-agent-writer`, `aria-compliance-reader`, `aria-projector` Postgres roles | postgres-dev | ⬜ | no |
+| **P0-027** | Postgres roles `aria_canonical_reader` / `aria_agent_writer` / `aria_compliance_reader` / `aria_projector` created | postgres-dev | ✅ done (folded into P0-025; created in `000_create_schemas.sql`) | no |
 
 ### E. PM / project governance
 
@@ -111,8 +111,8 @@ Phase A coding (sprint A-1) can begin when:
 - ⬜ SF describes done (P0-010, P0-012)
 - ⬜ Claims field mapping fixed (P0-011)
 - ⬜ Endorsement state picklist mapped (P0-013)
-- ⬜ `aria/libs/renegade-domain/` scaffolded with `policy-submission/v1` migrated (P0-019, P0-020)
-- ⬜ First canonical migration ready (P0-025)
+- 🔄 `aria/libs/renegade-domain/` scaffolded (P0-019 ✅ PR #6); `policy-submission/v1` migration pending (P0-020)
+- ✅ First canonical migration ready (P0-025 — PR #6)
 - ⬜ Phase A staffing confirmed (P0-032)
 - ⬜ Sprint cadence + tracking established (P0-029, P0-033)
 
