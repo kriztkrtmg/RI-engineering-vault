@@ -16,6 +16,7 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-018-wire-schema-family]]"
   - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
+  - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
 related_proposals:
   - "[[services/plans/aria-as-brain/engineering-meeting-tech-proposal]]"
   - "[[services/plans/aria-as-brain/three-wire-implementation-plan]]"
@@ -37,6 +38,7 @@ predecessor_adrs:
 > **Horizon:** 12 months (M0 = May 2026, M12 = May 2027)
 > **Companion ADRs (accepted/locked):** [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011 charter]] · [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012 cosmos]] · [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013 sync]] · [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014 surface]] · [[adrs/aria-as-brain/adr-015-decision-trace-schema-and-retention|ADR-015 trace]] · [[adrs/aria-as-brain/adr-016-analytics-agent-and-authorization|ADR-016 analytics+auth]]
 > **Phase A pre-flight ADRs (proposed 2026-05-17):** [[adrs/aria-as-brain/adr-017-canonical-schema-namespace|ADR-017 schema namespace]] · [[adrs/aria-as-brain/adr-018-wire-schema-family|ADR-018 wire family]] · [[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema|ADR-019 endorsement-event]] · [[adrs/aria-as-brain/adr-020-claim-event-wire-schema|ADR-020 claim-event]]
+> **Pilot scoping (proposed 2026-05-18):** [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021 Phase A SF-only + Renegade-wholesaler model]] — narrows Phase A to SF-only; AH integration deferred to Phase B (3 aggregates) ; revises ADR-013
 > **Planning artifacts:** [[services/plans/aria-as-brain/engineering-meeting-tech-proposal]] · [[services/plans/aria-as-brain/three-wire-implementation-plan]]
 
 

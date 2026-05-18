@@ -13,11 +13,14 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-018-wire-schema-family]]"
   - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
+  - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
 ---
 
 # ARIA Three-Wire Implementation Plan — Phase A Greenlight
 
 > **For discussion at the next engineering meeting.** Drafted by `renegade:architect` 2026-05-17 against the locked ARIA-as-Brain decisions (ADR-011 through ADR-016 + recent 2026-05-11 locks on SF hot-set in ADR-013 and GraphQL-primary + Prixa-built MCP with 3-month handoff in ADR-014). Resolves the open question of how Phase A coding kicks off for the three wires the team agreed to publish (ADR-011 charter decision 4): `policy-submission/v1`, `endorsement-event/v1`, `claim-event/v1`.
+>
+> **Updated 2026-05-18 per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]].** Phase A scope narrowed to **Salesforce-only pilot**. AH-Platform `@TransactionalEventListener` adapter + AH-legacy Kafka bridge deferred to Phase B and **selectively scoped** to 3 AH-unique aggregates (`canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead`). Renegade-as-wholesaler model consolidates billing / commissions / licensing / market into SF. All three wires (`policy-submission/v1`, `endorsement-event/v1`, `claim-event/v1`) project from SF only in Phase A — they were already SF-shaped.
 
 ## Scope
 

@@ -2,10 +2,13 @@
 title: ADR-013 Canonical sync mechanisms — per-source ingestion strategy
 status: accepted
 date: 2026-05-06
+revised: 2026-05-18
+amended_by:
+  - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
 deciders: parakram
 supersedes: 
 superseded_by: 
-tags: [adr, sync, ingestion, salesforce, agencyheight, cosmos, cdc, bulk-api]
+tags: [adr, sync, ingestion, salesforce, agencyheight, cosmos, cdc, bulk-api, pilot]
 master_plan: "[[services/plans/aria-as-brain/master-plan]]"
 charter: "[[adrs/aria-as-brain/adr-011-aria-as-brain-charter]]"
 related_adrs:
@@ -25,7 +28,9 @@ related_services:
 
 ## Context
 
-> **Revised 2026-05-07.** Cosmos is removed from the active source-system list; per [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]] revision, Cosmos is already deprecated. Three active sources remain: SF, AH-Platform, AH-legacy.
+> **Revised 2026-05-07.** Cosmos removed (already deprecated; see [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]]).
+>
+> **Revised 2026-05-18 ([[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]).** Phase A scope narrowed to **Salesforce only**. AH-Platform `@TransactionalEventListener` adapter and AH-legacy Kafka bridge are deferred to Phase B and **selectively scoped** to three AH-unique aggregates (`canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead`). Renegade-as-wholesaler model consolidates billing / commissions / licensing / market into SF; previous AH-Platform `billing` / `licensing` / `market` schemas no longer carry independent SoR weight.
 
 The ARIA-as-Brain canonical store ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]]) projects from three heterogeneous source systems with very different change-feed mechanics:
 
@@ -39,11 +44,19 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 
 **Hybrid mixed-cadence ingestion, source-specific.**
 
+**Phase A (SF-only pilot per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]):**
+
 | Source | Hot path | Long-tail path | Drift repair |
 |---|---|---|---|
 | Salesforce | Salesforce streaming (CDC or Pub/Sub API) for the enumerated hot-set below (6 events Phase A + 4 events Phase B = 10 total) | 5-min Bulk API 2.0 pull (or custom Batched Platform Event carrying changed IDs in JSON) | 15-min Bulk API reconciler against `LastModifiedDate > :checkpoint` |
-| AgencyHeight-Platform | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter publishes onto canonical event backbone; `BaseEntity.agencyId` resolved to canonical agency ID before publish | — (single mechanism is sufficient) | — |
-| AgencyHeight-legacy | Bridge from existing internal Kafka topics directly onto canonical event backbone; do not wait for AH-Platform `crm` cutover | — | — |
+
+**Phase B (selective AH integration per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]):**
+
+| Source | Aggregates owned | Mechanism |
+|---|---|---|
+| AgencyHeight-Platform | `canonical.agent_profile`, `canonical.onboarding_progress` (and `canonical.lead` jointly) | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter publishes onto canonical event backbone for the named aggregates only; not the full CRM domain |
+| AgencyHeight-legacy | Historical lead-gen data only (if needed for `canonical.lead` backfill) | Bridge from existing internal Kafka topics on a narrow per-aggregate basis; only-if-needed |
+| Lead-gen shared platform | `canonical.lead` (with `source_of_reference ∈ {SF, AH}` attribution) | Design TBD — see ADR-021 open questions |
 
 **Streaming push (SSE / WebSocket / etc.) is consumer-facing only.** Agents and UIs subscribe to streams from ARIA's gateway; ingestion between source systems and ARIA happens on the canonical event backbone. The choice of backbone technology is deferred (see Charter [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]] open question 1).
 
@@ -99,9 +112,9 @@ Both well under the 25K/day CDC cap with >10× margin.
 
 | Phase | Deliverable |
 |---|---|
-| Phase A (M1–M3) | SF streaming bridge for the 6 Phase A hot-set events end-to-end (CDC subscriptions, canonical projections). 15-min reconciler MVP. AH-legacy bridge for lead/opportunity/account events. AH-Platform `@TransactionalEventListener` adapter for `UserRegisteredEvent` / `LeadSubmittedEvent` etc. |
-| Phase B (M4–M6) | Hot set expanded to the full 10 (adds account.created / lead.created / submission.created / claim.fnol_filed). 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. AH-Platform `crm` writes flow into canonical via the adapter once AH-Platform team's schema fill lands. |
-| Phase C (M7–M9) | AH-legacy bridge retired in favor of AH-Platform-only writes. |
+| Phase A (M1–M3) | **SF only** (per ADR-021). SF streaming bridge for the 6 Phase A hot-set events end-to-end (CDC subscriptions, canonical projections). 15-min reconciler MVP. AH adapters deferred. |
+| Phase B (M4–M6) | Hot set expanded to the full 10 SF events (adds account.created / lead.created / submission.created / claim.fnol_filed). 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. **Selective AH integration begins**: `canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead` via AH-Platform `@TransactionalEventListener` adapter. AH-Platform `crm` cutover no longer needed for ARIA (CAP stays in SF per ADR-021). |
+| Phase C (M7–M9) | AH-legacy bridge retained only if `canonical.lead` historical backfill demands it; otherwise skipped. |
 | Phase D (M10–M12) | Production hardening; backpressure tuning; gate G2 review of CDC volume vs the 25K cap; add-on license decision if needed. |
 
 ## Consequences
@@ -134,4 +147,5 @@ Both well under the 25K/day CDC cap with >10× margin.
 | 2026-05-06 | Hybrid SF (CDC hot + Bulk long-tail) chosen over pure CDC, pure Bulk, or full-CDC + add-on license | parakram |
 | 2026-05-06 | AH-legacy bridge throwaway before AH-Platform cutover | parakram |
 | 2026-05-07 | Cosmos removed from source-system list (already deprecated per [[adrs/aria-as-brain/adr-012-cosmos-disposition\|ADR-012]] revision) | parakram |
+| 2026-05-18 | Phase A scope narrowed to SF-only; AH integration deferred to Phase B and selectively scoped to 3 aggregates (agent_profile, onboarding_progress, lead). Renegade-as-wholesaler model consolidates billing/commissions/licensing/market into SF. See [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model\|ADR-021]]. | parakram |
 | 2026-05-11 | Hot-set enumerated: 6 Phase A events (policy.bound/cancelled/lapsed, endorsement_applied, quote.received, account.merged) + 4 Phase B events (account.created, lead.created, submission.created, claim.fnol_filed). Volume estimate 1,215/day Phase A, 1,575/day Phase B — both well under 25K cap. Gate G2 validates at end M2. Pattern A deferred unless cap pressure observed. | parakram |
