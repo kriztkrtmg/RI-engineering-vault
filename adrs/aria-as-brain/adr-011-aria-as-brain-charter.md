@@ -18,6 +18,7 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
+  - "[[adrs/aria-as-brain/adr-022-monorepo-multi-module-structure]]"
 predecessor_adrs:
   - "[[adrs/adr-003-zero-touch-co-build-model]]"
   - "[[adrs/adr-004-canonical-domain-model]]"

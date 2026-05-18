@@ -1,11 +1,13 @@
 ---
 title: ADR-018 Wire-schema family — governance, versioning, registry
-status: proposed
+status: accepted
 date: 2026-05-17
+accepted: 2026-05-18
+revised: 2026-05-18
 deciders: parakram
 supersedes: 
 superseded_by: 
-tags: [adr, aria, wire-schema, governance, json-schema, glue-registry, versioning]
+tags: [adr, aria, wire-schema, governance, json-schema, glue-registry, versioning, monorepo]
 master_plan: "[[services/plans/aria-as-brain/master-plan]]"
 charter: "[[adrs/aria-as-brain/adr-011-aria-as-brain-charter]]"
 related_adrs:
@@ -37,13 +39,16 @@ The charter decision named the family but did not specify governance: how schema
 
 ### Authoring and storage
 
-- All wire schemas live in `github.com/renegade-org/renegade-domain` repo under `schemas/` directory. One directory per wire family:
-  - `schemas/policy-submission/v1.json`
-  - `schemas/endorsement-event/v1.json`
-  - `schemas/claim-event/v1.json`
+> **Revised 2026-05-18.** First draft specified a separate `github.com/renegade-org/renegade-domain` repo. Revised per the monorepo decision (separate ADR-022) to fold wire schemas into the existing ARIA monorepo as `aria/libs/renegade-domain/`. Publication artifacts to external registries (npm / Maven / PyPI / Go modules) remain unchanged; only the source location moves.
+
+- All wire schemas live inside the ARIA monorepo at `aria/libs/renegade-domain/schemas/`. One directory per wire family:
+  - `aria/libs/renegade-domain/schemas/policy-submission/v1.json`
+  - `aria/libs/renegade-domain/schemas/endorsement-event/v1.json`
+  - `aria/libs/renegade-domain/schemas/claim-event/v1.json`
 - JSON Schema Draft 2020-12 is the authoring format.
-- The repo also publishes generated client artifacts: JVM (Maven), TypeScript (npm), Go (module), Python (PyPI). CI generates and publishes on every merge to `main`.
-- Schemas are owned by Renegade core engineering (architectural authority per ADR-007 P7). Vendors propose; cannot decide.
+- Generated client artifacts (JVM Maven, TypeScript npm, Go module, Python PyPI) live alongside under `aria/libs/renegade-domain/clients/`. CI generates and publishes on every merge to `main` from a `paths-filter`-triggered job watching `libs/renegade-domain/**`.
+- Publishing the generated clients to external registries does not require the source repo to be public — CI publishes from a private repo using registry credentials. If raw `.json` schemas need to be public for vendor consumers (e.g., Prixa), a separate workflow step publishes them to a public S3 bucket or GitHub release on every merge.
+- Schemas are owned by Renegade core engineering (architectural authority per ADR-007 P7). Vendors propose; cannot decide. CODEOWNERS entry for `libs/renegade-domain/` enforces core-eng review.
 
 ### Registration
 
@@ -104,7 +109,7 @@ Wire schemas are a **superset** of canonical events for high-stakes flows: every
 
 - **JSON Schema over Avro / Protobuf**: matches the existing `policy-submission/v1` format. Industry-standard for inter-service contracts; readable; tooling is mature.
 - **AWS Glue Schema Registry over Confluent**: ADR-013's hybrid CDC+Bulk strategy uses AWS MSK; Glue integrates natively. Confluent Schema Registry would be a parallel managed service to operate. Glue is the existing org choice.
-- **Single `renegade-domain` repo**: keeps wire schemas + canonical event taxonomy + generated clients in one place. Avoids the cosmos-schema fate (JVM-only library, narrow adoption). Centralized governance is the goal.
+- **`renegade-domain` as a module inside the ARIA monorepo** (revised 2026-05-18): keeps wire schemas + canonical event taxonomy + generated clients in one place AND co-located with the services that consume them (projector + gateway). Atomic PRs across schema, projector mapping, and GraphQL resolver. Avoids the cosmos-schema fate (JVM-only library, narrow adoption). See ADR-022 for the broader monorepo decision.
 - **6-month dual-publish window**: balances vendor lift (Prixa) with Renegade's right to evolve the contract. Shorter windows force consumers into firefighting; longer windows let stale code linger.
 - **Consumer registry as a file in the schema directory**: low-tech, code-reviewable, lives next to the schema it tracks. Better than a separate ticket system or spreadsheet.
 
@@ -121,7 +126,7 @@ Wire schemas are a **superset** of canonical events for high-stakes flows: every
 
 | Phase | Action |
 |---|---|
-| Phase A (pre-coding) | ADR-018 ratified at engineering meeting. `renegade-domain` repo created with `schemas/` directory structure and CI for client generation. `policy-submission/v1` migrated into the repo (currently lives elsewhere). |
+| Phase A (pre-coding) | ADR-018 ratified at engineering meeting. `aria/libs/renegade-domain/` directory created with `schemas/` + `clients/` structure and CI path-filter for client generation. `policy-submission/v1` migrated into it. |
 | Phase A (M3) | `endorsement-event/v1` and `claim-event/v1` schemas committed per their own ADRs (019, 020). Glue Schema Registry entries created. Generated clients published. |
 | Phase A | `CONSUMERS.md` files populated for all 3 wires. |
 | Phase B–D | Schema evolution per the additive/breaking rules above. First breaking-change scenario tests the 6-month dual-publish window discipline. |
@@ -148,4 +153,5 @@ Wire schemas are a **superset** of canonical events for high-stakes flows: every
 | Date | Decision | Recorded by |
 |---|---|---|
 | 2026-05-17 | ADR drafted; governance + versioning + Glue registry proposed | parakram |
-| TBD | Engineering meeting ratifies | — |
+| 2026-05-18 | Engineering meeting ratified (P0-003 ✅). Status proposed → accepted. | parakram |
+| 2026-05-18 (revised) | `renegade-domain` folded into ARIA monorepo as `aria/libs/renegade-domain/` per ADR-022. Generated client publication targets remain external registries; only source location moves. Publication target choice deferred (per user note in open questions: "across larger spectrum of tech used"); decided per-language per-consumer at first publish. | parakram |

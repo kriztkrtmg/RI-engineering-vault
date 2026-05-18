@@ -1,7 +1,8 @@
 ---
 title: ADR-017 Canonical schema namespace — postgres schemas, not table prefixes
-status: proposed
+status: accepted
 date: 2026-05-17
+accepted: 2026-05-18
 deciders: parakram
 supersedes: 
 superseded_by: 

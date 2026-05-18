@@ -14,6 +14,7 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
+  - "[[adrs/aria-as-brain/adr-022-monorepo-multi-module-structure]]"
 ---
 
 # ARIA Three-Wire Implementation Plan — Phase A Greenlight
@@ -23,6 +24,8 @@ related_adrs:
 > **Updated 2026-05-18 per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]].** Phase A scope narrowed to **Salesforce-only pilot** (Renegade-wholesaled subset). Phase A wires (`policy-submission/v1`, `endorsement-event/v1`, `claim-event/v1`) project from SF only.
 >
 > **Dual-wholesaler clarification (same day, revised ADR-021).** Renegade is one of N wholesalers. AH agencies may use other wholesalers. Phase B AH integration runs on two tracks: (1) AH-unique aggregates (`canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead`); (2) non-Renegade-wholesaled CAP + billing + commissions + market from AH-Platform `crm` / `billing` / `market` schemas. Canonical aggregates gain `wholesaler_id` discriminator. AH-Platform `crm` schema fill remains a Phase B dependency for non-Renegade-wholesaled projection.
+>
+> **Repo structure (accepted 2026-05-18 per [[adrs/aria-as-brain/adr-022-monorepo-multi-module-structure|ADR-022]]).** All new ARIA-as-Brain deployables (`aria-agent-gateway`, `aria-projector`, `sf-canonical-bridge`) land as modules under `aria/services/` in the existing ARIA monorepo — **not** as separate Renegade-org repos. Wire schemas + generated clients live at `aria/libs/renegade-domain/`. DB migrations live at `aria/migrations/{public,canonical}/` (central, not per-service). Each service module owns its Dockerfile, ECR image, and ECS task def; CI uses `dorny/paths-filter@v3` to run only affected modules.
 
 ## Scope
 
@@ -318,19 +321,22 @@ Additional cross-cutting concerns from the broader master plan that this PR does
 - `adrs/aria-as-brain/adr-019-endorsement-event-wire-schema.md` — wire shape spec
 - `adrs/aria-as-brain/adr-020-claim-event-wire-schema.md` — FNOL-only wire shape spec
 
-### ARIA repo — new deployables
+### ARIA monorepo — new modules (per ADR-022 monorepo decision)
 
-- `aria-agent-gateway` — GraphQL gateway service (Phase A critical-path)
-- `aria-projector` — canonical event consumer writing `canonical.*` (stateless, idempotent)
-- `sf-canonical-bridge` — SF CDC + Bulk adapter, publishes to MSK; may extend the existing ARIA Go SF webhook listener
+All new ARIA-as-Brain deployables live as modules under `aria/services/` in the existing ARIA monorepo. Each has its own Dockerfile, ECR image, ECS task definition, and ECS service. paths-filter@v3 in CI runs only the module(s) whose paths changed.
 
-### ARIA repo — existing paths with new code
+- `aria/services/aria-agent-gateway/` — GraphQL gateway service (Phase A critical-path)
+- `aria/services/aria-projector/` — canonical event consumer writing `canonical.*` (stateless, idempotent)
+- `aria/services/sf-canonical-bridge/` — SF CDC + Bulk adapter, publishes to MSK; may extend the existing ARIA Go SF webhook listener
+- `aria/libs/renegade-domain/` — wire-schema source of truth (`schemas/{policy-submission,endorsement-event,claim-event}/v1.json`) + generated clients (`clients/{jvm,ts,go,python}/`) per ADR-018
 
-- `services/embedding-pipeline/field_mapping.py:460` — TODO resolution (claims fields)
-- `services/embedding-pipeline/field_mapping.py:474–487` — endorsement field mapping reused by projector
-- New: `aria-projector/mappings/endorsement.{py|go}`, `aria-projector/mappings/claim.{py|go}`
-- New: `aria-agent-gateway/schema/` (GraphQL SDL files)
-- New: database migrations under `canonical.*` schema namespace
+### ARIA monorepo — existing paths with new code
+
+- `aria/services/embedding-pipeline/field_mapping.py:460` — TODO resolution (claims fields)
+- `aria/services/embedding-pipeline/field_mapping.py:474–487` — endorsement field mapping reused by projector
+- New: `aria/services/aria-projector/mappings/endorsement.{py|go}`, `aria/services/aria-projector/mappings/claim.{py|go}`
+- New: `aria/services/aria-agent-gateway/schema/` (GraphQL SDL files)
+- New: `aria/migrations/canonical/` — central DB migration directory under `canonical.*` schema namespace (per ADR-022)
 
 ### Vault updates after engineering meeting
 

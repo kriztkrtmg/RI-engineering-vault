@@ -14,6 +14,7 @@ related_adrs:
   - "[[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-020-claim-event-wire-schema]]"
   - "[[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model]]"
+  - "[[adrs/aria-as-brain/adr-022-monorepo-multi-module-structure]]"
 ---
 
 # Phase 0 Pre-flight Checklist
@@ -37,10 +38,10 @@ Schedule **one engineering meeting** in the next 5 working days. Agenda below; o
 | **P0-003** | Ratify ADR-018 (wire-schema family governance)                        | architectural lead                    | ✅ done | yes                         | Includes 6-month dual-publish policy, `renegade-domain` repo location, Glue registry compatibility mode                                                                     |
 | **P0-004** | Ratify ADR-021 (SF-only pilot + Renegade-wholesaler model)            | architectural lead + product          | ✅ done | yes                         | AH should not be cutover, SF is just one of the wholesalers not the entire wholesaler.                                                                                      |
 | **P0-005** | Confirm: wire-inbound path = events-only (no direct POST to ARIA)     | architectural lead + AH-Platform team | ✅ done | yes                         | AH-Platform team must commit to embedding wire payloads in canonical event envelope's `payload` field, this includes SF as well, no direct post to aria.                    |
-| **P0-006** | Ratify aggregate decomposition defaults                               | architectural lead                    | ⬜      | yes                         | `business` folded into `account`; `mortgagee` / `life_insured` / GL / WC / trucking as JSONB; override only if Analytics Agent needs cross-policy filtering on those fields |
-| **P0-007** | Agree freshness SLOs                                                  | architectural lead + ops              | ⬜      | yes                         | Default: hot CDC p95 <10s; Bulk long-tail p95 <8m                                                                                                                           |
-| **P0-008** | Agree read-latency budget                                             | architectural lead                    | ⬜      | yes                         | Default: per-aggregate p50 <10ms; `policyContext` joined-context p50 <50ms; p95 <200ms                                                                                      |
-| **P0-009** | Lock endorsement lifecycle decomposition                              | architectural lead                    | ⬜      | yes                         | Default: single `canonical.endorsement` with `lifecycle_state ENUM` discriminator. NOT separate request/applied tables.                                                     |
+| **P0-006** | Ratify aggregate decomposition defaults                               | architectural lead                    | ✅ done | yes                         | `business` folded into `account`; `mortgagee` / `life_insured` / GL / WC / trucking as JSONB; override only if Analytics Agent needs cross-policy filtering on those fields |
+| **P0-007** | Agree freshness SLOs                                                  | architectural lead + ops              | ✅ done | yes                         | Default: hot CDC p95 <10s; Bulk long-tail p95 <8m                                                                                                                           |
+| **P0-008** | Agree read-latency budget                                             | architectural lead                    | ✅ done | yes                         | Default: per-aggregate p50 <10ms; `policyContext` joined-context p50 <50ms; p95 <200ms                                                                                      |
+| **P0-009** | Lock endorsement lifecycle decomposition                              | architectural lead                    | ✅ done | yes                         | Default: single `canonical.endorsement` with `lifecycle_state ENUM` discriminator. NOT separate request/applied tables.                                                     |
 
 **Engineering-meeting exit gate**: minutes published, ADR statuses flipped `proposed → accepted` where ratified. If any item gets pushed for more discussion, log it in execution-backlog with a target close date and don't block Phase A unless it's a true blocker.
 
@@ -77,13 +78,13 @@ These can't be ratified in the ARIA engineering meeting alone — they need othe
 
 | ID | Item | Owner | Status | Blocking Phase A start? | Notes |
 |---|---|---|---|---|---|
-| **P0-019** | Confirm `renegade-domain` repo exists / scaffold it | architectural lead | ⬜ | yes (gates ADR-018 + 019 + 020 commits) | Github repo `renegade-org/renegade-domain`. Directory structure: `schemas/policy-submission/v1.json`, `schemas/endorsement-event/v1.json`, `schemas/claim-event/v1.json`, `clients/{jvm,ts,go,python}/`. CI for client generation. |
-| **P0-020** | Move `policy-submission/v1` schema into `renegade-domain` repo | architectural lead | ⬜ | no (already in production elsewhere) | Backfill into the new repo so all 3 wire schemas live in one place. |
+| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside the ARIA monorepo | architectural lead | ⬜ | yes (gates ADR-018 + 019 + 020 commits) | Per ADR-022 monorepo decision. Directory structure: `libs/renegade-domain/schemas/policy-submission/v1.json`, `schemas/endorsement-event/v1.json`, `schemas/claim-event/v1.json`, `clients/{jvm,ts,go,python}/`. CI uses paths-filter on `libs/renegade-domain/**` for client generation. CODEOWNERS for `libs/renegade-domain/` enforces core-eng review. |
+| **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no (already in production elsewhere) | Backfill into the monorepo module so all 3 wire schemas live in one place. |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no | Per ADR-018 governance. Registry name: `renegade-policy-submission-v1`. |
-| **P0-022** | Scaffold `aria-agent-gateway` service | go-dev or python-dev | ⬜ | no (Phase A M2 deliverable) | New deployable. Start with: health check + Auth0 JWT validation + one stub GraphQL query. |
-| **P0-023** | Scaffold `aria-projector` service | python-dev or go-dev | ⬜ | no (Phase A M2 deliverable) | New deployable. Start with: MSK consumer stub + processed_events dedup table + one handler for `policy.bound.v1` writing to `canonical.policy`. |
-| **P0-024** | Scaffold `sf-canonical-bridge` (or extend existing ARIA Go webhook listener) | go-dev | ⬜ | no (Phase A M2 deliverable) | New deployable or service. SF CDC subscription via Pub/Sub API; Bulk API 2.0 poller; publishes to MSK in canonical envelope format. |
-| **P0-025** | Write first canonical migration: `migrations/canonical/000_create_schemas.sql` | postgres-dev | ⬜ | yes (gates Phase A M2 schema work) | Creates `canonical`, `agent`, `rag` schemas + role grants per ADR-017. |
+| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module | go-dev or python-dev | ⬜ | no (Phase A M2 deliverable) | Per ADR-022 monorepo decision. New module under `aria/services/`, own Dockerfile + ECR image + ECS task def + ECS service. Start with: health check + Auth0 JWT validation + one stub GraphQL query. paths-filter triggers CI on `services/aria-agent-gateway/**`. |
+| **P0-023** | Scaffold `aria/services/aria-projector/` module | python-dev or go-dev | ⬜ | no (Phase A M2 deliverable) | Per ADR-022 monorepo decision. New module under `aria/services/`, own Dockerfile + ECR image + ECS task def + ECS service. Start with: MSK consumer stub + processed_events dedup table + one handler for `policy.bound.v1` writing to `canonical.policy`. |
+| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module | go-dev | ⬜ | no (Phase A M2 deliverable) | Per ADR-022 monorepo decision. New module under `aria/services/`, own Dockerfile + ECR image + ECS task def + ECS service. SF CDC subscription via Pub/Sub API; Bulk API 2.0 poller; publishes to MSK in canonical envelope format. |
+| **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ⬜ | yes (gates Phase A M2 schema work) | Per ADR-022 monorepo decision: central `aria/migrations/{public,canonical}/` directory, not per-service. Creates `canonical`, `agent`, `rag` schemas + role grants per ADR-017. |
 | **P0-026** | Set up MSK topic family per `canonical-events-v0.md` naming convention | devops | ⬜ | no (can land during Phase A M1) | Topics: `policy`, `quote`, `lead`, `opportunity`, `party`, `asset`, `payment`, `claim`, `agent`. 12 partitions each to start. |
 | **P0-027** | Set up `aria-canonical-reader`, `aria-agent-writer`, `aria-compliance-reader` Postgres roles | postgres-dev | ⬜ | no | Per ADR-017 role design. |
 
@@ -124,7 +125,7 @@ Phase A coding (sprint A-1) can begin when **all of the following are true**:
 - ✅ SF describes done (P0-010, P0-012)
 - ✅ Claims field mapping fixed in aria repo (P0-011)
 - ✅ Endorsement state picklist mapped (P0-013)
-- ✅ `renegade-domain` repo exists with `policy-submission/v1` schema migrated (P0-019, P0-020)
+- ✅ `aria/libs/renegade-domain/` module scaffolded with `policy-submission/v1` schema migrated (P0-019, P0-020)
 - ✅ First canonical migration ready (P0-025)
 - ✅ Phase A staffing confirmed (P0-032)
 - ✅ Sprint cadence + tracking discipline established (P0-029, P0-033)

@@ -1,7 +1,8 @@
 ---
 title: ADR-021 Phase A pilot scope — Salesforce-only; dual-wholesaler model (Renegade is one of N wholesalers)
-status: proposed
+status: accepted
 date: 2026-05-18
+accepted: 2026-05-18
 revised: 2026-05-18
 deciders: parakram
 supersedes: 

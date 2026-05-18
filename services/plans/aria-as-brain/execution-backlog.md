@@ -359,12 +359,14 @@ Phase 0 exit criteria (10 must-close items) listed in `phase-0-pre-flight.md`.
 | 2026-05-07 | Analytics Agent + 5-enforcement-point auth | ADR-016 | ✅ |
 | 2026-05-11 | SF hot-set 6 Phase A + 4 Phase B events enumerated | ADR-013 revised | ✅ |
 | 2026-05-11 | GraphQL primary + Prixa-built MCP with 3-month handoff | ADR-014 revised | ✅ |
-| 2026-05-17 | Schema namespace `canonical.*` / `agent.*` / `rag.*` | ADR-017 | 🔄 (proposed; awaiting eng meeting) |
-| 2026-05-17 | Wire-schema family governance (JSON Schema + Glue + 6-month dual-publish) | ADR-018 | 🔄 (proposed) |
-| 2026-05-17 | `endorsement-event/v1` shape | ADR-019 | 🔄 (proposed) |
-| 2026-05-17 | `claim-event/v1` FNOL-only shape | ADR-020 | 🔄 (proposed) |
-| 2026-05-18 | Phase A SF-only pilot; Renegade-wholesaler model (initial draft) | ADR-021 | 🔄 (proposed) |
-| 2026-05-18 (revised same day) | Dual-wholesaler correction: Renegade is one of N wholesalers; AH-Platform retains SoR for non-Renegade-wholesaled flows; canonical aggregates gain `wholesaler_id`; Phase B AH integration runs on 2 tracks | ADR-021 (revised) + ADR-013 (revised) | 🔄 (proposed) |
+| 2026-05-17 | Schema namespace `canonical.*` / `agent.*` / `rag.*` | ADR-017 | ✅ (accepted 2026-05-18 eng meeting; P0-002) |
+| 2026-05-17 | Wire-schema family governance (JSON Schema + Glue + 6-month dual-publish) | ADR-018 | ✅ (accepted 2026-05-18 eng meeting; P0-003) |
+| 2026-05-17 | `endorsement-event/v1` shape | ADR-019 | 🔄 (proposed; awaits P0-012/013 SF describe) |
+| 2026-05-17 | `claim-event/v1` FNOL-only shape | ADR-020 | 🔄 (proposed; awaits P0-010 SF describe) |
+| 2026-05-18 | Phase A SF-only pilot; Renegade-wholesaler model (initial draft) | ADR-021 | ✅ (accepted 2026-05-18 eng meeting; P0-004) |
+| 2026-05-18 (revised same day) | Dual-wholesaler correction: Renegade is one of N wholesalers; AH-Platform retains SoR for non-Renegade-wholesaled flows; canonical aggregates gain `wholesaler_id`; Phase B AH integration runs on 2 tracks | ADR-021 (revised) + ADR-013 (revised) | ✅ (accepted 2026-05-18) |
+| 2026-05-18 | Engineering meeting ratified P0-001 through P0-009: ADRs 017, 018, 021 flipped `proposed → accepted` | ADR-017, ADR-018, ADR-021 | ✅ |
+| 2026-05-18 | ARIA monorepo, multi-module structure: all new deployables (aria-agent-gateway, aria-projector, sf-canonical-bridge) land as modules under `aria/services/`; wire schemas under `aria/libs/renegade-domain/`; central `aria/migrations/{public,canonical}/`. Each service: own Dockerfile + ECR + ECS service. paths-filter@v3 selective CI. | ADR-022 | ✅ (accepted) |
 
 ---
 
