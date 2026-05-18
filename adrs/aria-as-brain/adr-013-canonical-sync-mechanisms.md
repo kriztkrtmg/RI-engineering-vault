@@ -30,7 +30,7 @@ related_services:
 
 > **Revised 2026-05-07.** Cosmos removed (already deprecated; see [[adrs/aria-as-brain/adr-012-cosmos-disposition|ADR-012]]).
 >
-> **Revised 2026-05-18 ([[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]).** Phase A scope narrowed to **Salesforce only**. AH-Platform `@TransactionalEventListener` adapter and AH-legacy Kafka bridge are deferred to Phase B and **selectively scoped** to three AH-unique aggregates (`canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead`). Renegade-as-wholesaler model consolidates billing / commissions / licensing / market into SF; previous AH-Platform `billing` / `licensing` / `market` schemas no longer carry independent SoR weight.
+> **Revised 2026-05-18 ([[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]).** Phase A scope narrowed to **Salesforce only**. Phase B AH integration runs on two tracks: (1) AH-unique aggregates `canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead`; (2) non-Renegade-wholesaled CAP + billing + commissions + market via AH-Platform `crm` / `billing` / `market` schemas. Dual-wholesaler model: Renegade is one of N wholesalers; AH agencies may use others. Canonical aggregates carry `wholesaler_id` discriminator.
 
 The ARIA-as-Brain canonical store ([[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]]) projects from three heterogeneous source systems with very different change-feed mechanics:
 
@@ -50,13 +50,25 @@ The user's near-realtime requirement plus the SF event-delivery cap forced a re-
 |---|---|---|---|
 | Salesforce | Salesforce streaming (CDC or Pub/Sub API) for the enumerated hot-set below (6 events Phase A + 4 events Phase B = 10 total) | 5-min Bulk API 2.0 pull (or custom Batched Platform Event carrying changed IDs in JSON) | 15-min Bulk API reconciler against `LastModifiedDate > :checkpoint` |
 
-**Phase B (selective AH integration per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]):**
+**Phase B AH integration (per [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021]]) — two tracks:**
+
+*Track 1: AH-unique aggregates (wholesaler-independent):*
 
 | Source | Aggregates owned | Mechanism |
 |---|---|---|
-| AgencyHeight-Platform | `canonical.agent_profile`, `canonical.onboarding_progress` (and `canonical.lead` jointly) | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter publishes onto canonical event backbone for the named aggregates only; not the full CRM domain |
-| AgencyHeight-legacy | Historical lead-gen data only (if needed for `canonical.lead` backfill) | Bridge from existing internal Kafka topics on a narrow per-aggregate basis; only-if-needed |
-| Lead-gen shared platform | `canonical.lead` (with `source_of_reference ∈ {SF, AH}` attribution) | Design TBD — see ADR-021 open questions |
+| AgencyHeight-Platform `profile` | `canonical.agent_profile` | `@TransactionalEventListener(phase = AFTER_COMMIT)` adapter |
+| AgencyHeight-Platform `onboarding` | `canonical.onboarding_progress` | same adapter |
+| Lead-gen shared platform | `canonical.lead` (with `source_of_reference` attribution) | Design TBD — see ADR-021 open questions |
+
+*Track 2: non-Renegade-wholesaled flows (depends on AH-Platform `crm` / `billing` / `market` schema fill):*
+
+| Source | Aggregates (where `wholesaler_id != Renegade`) | Mechanism |
+|---|---|---|
+| AgencyHeight-Platform `crm` | `canonical.policy`, `canonical.account`, `canonical.contact`, `canonical.endorsement` rows (non-Renegade-wholesaled subset) | `@TransactionalEventListener` adapter on AH-Platform CRM domain events |
+| AgencyHeight-Platform `billing` | `canonical.billing_invoice`, `canonical.commission` rows (non-Renegade-wholesaled) | same adapter |
+| AgencyHeight-Platform `market` | `canonical.carrier_appointment` rows (non-Renegade wholesale + AH-direct carrier appointments) | same adapter |
+
+AH-legacy Kafka bridge: only-if-needed for historical lead backfill or pre-AH-Platform `crm` schema data.
 
 **Streaming push (SSE / WebSocket / etc.) is consumer-facing only.** Agents and UIs subscribe to streams from ARIA's gateway; ingestion between source systems and ARIA happens on the canonical event backbone. The choice of backbone technology is deferred (see Charter [[adrs/aria-as-brain/adr-011-aria-as-brain-charter|ADR-011]] open question 1).
 
@@ -113,8 +125,8 @@ Both well under the 25K/day CDC cap with >10× margin.
 | Phase | Deliverable |
 |---|---|
 | Phase A (M1–M3) | **SF only** (per ADR-021). SF streaming bridge for the 6 Phase A hot-set events end-to-end (CDC subscriptions, canonical projections). 15-min reconciler MVP. AH adapters deferred. |
-| Phase B (M4–M6) | Hot set expanded to the full 10 SF events (adds account.created / lead.created / submission.created / claim.fnol_filed). 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. **Selective AH integration begins**: `canonical.agent_profile`, `canonical.onboarding_progress`, `canonical.lead` via AH-Platform `@TransactionalEventListener` adapter. AH-Platform `crm` cutover no longer needed for ARIA (CAP stays in SF per ADR-021). |
-| Phase C (M7–M9) | AH-legacy bridge retained only if `canonical.lead` historical backfill demands it; otherwise skipped. |
+| Phase B (M4–M6) | Hot set expanded to the full 10 SF events (adds account.created / lead.created / submission.created / claim.fnol_filed). 5-min Bulk API 2.0 pull or custom Batched Platform Event in production. Sync SLO p95 source→canonical <60s. **AH integration begins on two tracks**: (1) AH-unique aggregates (agent_profile, onboarding_progress, lead); (2) non-Renegade-wholesaled CAP / billing / commissions / market from AH-Platform `crm` / `billing` / `market` schemas, projected with `wholesaler_id != Renegade` discriminator. **AH-Platform `crm` schema fill remains a Phase B dependency** for non-Renegade-wholesaled projection. |
+| Phase C (M7–M9) | AH-legacy bridge retained only if historical backfill demands it; otherwise skipped. Non-Renegade-wholesaled aggregates continue filling as AH-Platform `crm` populates. |
 | Phase D (M10–M12) | Production hardening; backpressure tuning; gate G2 review of CDC volume vs the 25K cap; add-on license decision if needed. |
 
 ## Consequences
@@ -148,4 +160,5 @@ Both well under the 25K/day CDC cap with >10× margin.
 | 2026-05-06 | AH-legacy bridge throwaway before AH-Platform cutover | parakram |
 | 2026-05-07 | Cosmos removed from source-system list (already deprecated per [[adrs/aria-as-brain/adr-012-cosmos-disposition\|ADR-012]] revision) | parakram |
 | 2026-05-18 | Phase A scope narrowed to SF-only; AH integration deferred to Phase B and selectively scoped to 3 aggregates (agent_profile, onboarding_progress, lead). Renegade-as-wholesaler model consolidates billing/commissions/licensing/market into SF. See [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model\|ADR-021]]. | parakram |
+| 2026-05-18 (revised) | Dual-wholesaler correction: Renegade is one of N wholesalers; AH-Platform retains SoR for non-Renegade-wholesaled CAP / billing / commissions / market. Phase B AH integration expands to two tracks. Canonical aggregates gain `wholesaler_id` discriminator. AH-Platform `crm` schema fill remains a Phase B dependency. | parakram |
 | 2026-05-11 | Hot-set enumerated: 6 Phase A events (policy.bound/cancelled/lapsed, endorsement_applied, quote.received, account.merged) + 4 Phase B events (account.created, lead.created, submission.created, claim.fnol_filed). Volume estimate 1,215/day Phase A, 1,575/day Phase B — both well under 25K cap. Gate G2 validates at end M2. Pattern A deferred unless cap pressure observed. | parakram |

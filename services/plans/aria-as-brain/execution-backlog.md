@@ -172,16 +172,27 @@ Phase 0 exit criteria (10 must-close items) listed in `phase-0-pre-flight.md`.
 | **B-010** | 3-month MCP handoff period begins | 📋 | Per ADR-014; bi-weekly Prixa MCP review |
 | **B-011** | Decision-trace dashboard | 📋 | Accept/edit/reject rate measurable |
 
-### B.4 Selective AH integration (M5–M6)
+### B.4 AH integration (M5–M6) — two tracks per ADR-021 (dual-wholesaler revised)
 
-Per ADR-021: only the 3 aggregates AH uniquely owns.
+**Track 1 — AH-unique aggregates (wholesaler-independent):**
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
-| **B-012** | AH-Platform `@TransactionalEventListener` adapter — narrowed scope | 📋 | Publishes `agent_profile.changed`, `onboarding.status_changed`, `lead.captured` events only |
+| **B-012** | AH-Platform `@TransactionalEventListener` adapter — Track 1 scope | 📋 | Publishes `agent_profile.changed`, `onboarding.status_changed`, plus shared lead-gen events |
 | **B-013** | `canonical.agent_profile` projector + table | 📋 | Marketplace-facing agent profile data |
 | **B-014** | `canonical.onboarding_progress` projector + table | 📋 | Agent signup lifecycle state |
 | **B-015** | `canonical.lead` projector + table (depends on P0-016 lead-gen platform design) | 📋 | With `source_of_reference` attribution |
+
+**Track 2 — non-Renegade-wholesaled flows (depends on AH-Platform `crm` / `billing` / `market` schema fill):**
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| **B-021** | `wholesaler_id` discriminator added to canonical.policy / .account-policy-link / .billing_invoice / .commission / .carrier_appointment | 📋 | Schema migration; Renegade-wholesaled = sentinel UUID, others populated from AH-Platform observations |
+| **B-022** | `canonical.wholesaler` reference table | 📋 | Populated with Renegade + known external wholesalers; source TBD per ADR-021 open Q |
+| **B-023** | AH-Platform `@TransactionalEventListener` adapter — Track 2 scope on `crm.policy` / `crm.account` / `crm.endorsement` for non-Renegade-wholesaled rows | 📋 | Depends on AH-Platform CRM schema fill |
+| **B-024** | `canonical.billing_invoice` projector (Track 2): non-Renegade rows from AH-Platform `billing` | 📋 | Renegade-wholesaled rows project from SF (Phase A onward); this adds AH-sourced non-Renegade rows |
+| **B-025** | `canonical.commission` projector (Track 2) | 📋 | same split |
+| **B-026** | `canonical.carrier_appointment` projector (Track 2) | 📋 | Renegade carriers in SF; other-wholesale / AH-direct carriers in AH-Platform `market` |
 
 ### B.5 SF hot-set expansion (M5)
 
@@ -331,6 +342,8 @@ Per ADR-021: only the 3 aggregates AH uniquely owns.
 | Memory ceiling on `aria-projector` for full-stream operations (déjà vu of OOM bug) | Low | Med | go-dev | ⬜ — sized at 2 vCPU / 4 GB per aria-staging-fullsync; refactor to stream-process is a follow-up |
 | Decision-trace volume scales past Postgres comfortably | Low (Phase D problem) | Med | go-dev | ⬜ |
 | Wire-schema v2 needed before 6-month dual-publish discipline tested | Low | Low | architectural lead | ⬜ |
+| Dual-wholesaler model adds canonical-store complexity (wholesaler_id discriminator on multiple aggregates) | Low | Med | architectural lead + postgres-dev | ⬜ — captured in ADR-021 revised; discriminator-pattern standard |
+| AH-Platform `crm` schema fill timeline slips → Phase B Track 2 (non-Renegade-wholesaled CAP) projection delayed | Med | Med | AH-Platform team + parakram (PM) | ⬜ — Phase B M5 dependency; Track 1 (AH-unique) ships independently |
 
 ---
 
@@ -350,7 +363,8 @@ Per ADR-021: only the 3 aggregates AH uniquely owns.
 | 2026-05-17 | Wire-schema family governance (JSON Schema + Glue + 6-month dual-publish) | ADR-018 | 🔄 (proposed) |
 | 2026-05-17 | `endorsement-event/v1` shape | ADR-019 | 🔄 (proposed) |
 | 2026-05-17 | `claim-event/v1` FNOL-only shape | ADR-020 | 🔄 (proposed) |
-| 2026-05-18 | Phase A SF-only pilot; Renegade-wholesaler model | ADR-021 | 🔄 (proposed) |
+| 2026-05-18 | Phase A SF-only pilot; Renegade-wholesaler model (initial draft) | ADR-021 | 🔄 (proposed) |
+| 2026-05-18 (revised same day) | Dual-wholesaler correction: Renegade is one of N wholesalers; AH-Platform retains SoR for non-Renegade-wholesaled flows; canonical aggregates gain `wholesaler_id`; Phase B AH integration runs on 2 tracks | ADR-021 (revised) + ADR-013 (revised) | 🔄 (proposed) |
 
 ---
 

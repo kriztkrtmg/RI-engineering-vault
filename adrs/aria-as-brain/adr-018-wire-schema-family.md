@@ -128,9 +128,9 @@ Wire schemas are a **superset** of canonical events for high-stakes flows: every
 
 ## Open questions
 
-- Where does `renegade-domain` repo live in terms of permissions/access? Confirm Renegade-org GitHub repo, who has merge rights.
-- Generated-client publication targets — Maven Central or Renegade-internal Maven repo? npm public or private? Default: internal where available; public for clients vendors need to fetch without auth (Prixa's Python client may need to be on a public repo or via signed download URL).
-- Whether `policy-submission/v1` needs a quick CONSUMERS.md retro-fill before this ADR moves to `accepted`. Recommendation: yes, do it during the engineering meeting.
+- Where does `renegade-domain` repo live in terms of permissions/access? Confirm Renegade-org GitHub repo, who has merge rights. - renegade-org, Lives in aria as a separate module. - Monorepo
+- Generated-client publication targets — Maven Central or Renegade-internal Maven repo? npm public or private? Default: internal where available; public for clients vendors need to fetch without auth (Prixa's Python client may need to be on a public repo or via signed download URL). - Will not think of Publication targets as the based is across larger spectrum of tech used such as python, go, salesforce apex, java, etc. 
+- Whether `policy-submission/v1` needs a quick CONSUMERS.md retro-fill before this ADR moves to `accepted`. Recommendation: yes, do it during the engineering meeting. Go as per recommendations
 
 ## References
 
