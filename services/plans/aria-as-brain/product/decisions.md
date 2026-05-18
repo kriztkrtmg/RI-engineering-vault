@@ -83,6 +83,25 @@ Cache layer (Q8): **deferred.** Re-evaluate at Phase C if read p99 exceeds budge
 |---|---|---|---|
 | P1 | 2026-05-18 | **Commit-message discipline.** Every commit on `aria-as-brain` branch references task ID(s): `<type>(aria-as-brain): [P0-NNN \| A-NNN] description`. Git log becomes audit trail. |
 | P2 | 2026-05-18 | **Two-folder vault structure.** `services/plans/aria-as-brain/product/` for PM-hat artifacts; `engineering/` for build-hat artifacts. ADRs consolidated into the engineering docs they govern. |
+| P3 | 2026-05-18 | **Salesforce is strictly READ-ONLY** for ARIA. No UPDATE/INSERT/UPSERT/DELETE via this codebase or claude sessions. SF mutations route through AH-Platform's command-router. Codified in aria's `CLAUDE.md`, enforced at runtime in `services/embedding-pipeline/salesforce_sync.py::_request` (raises `RuntimeError` on non-GET methods), and saved as a feedback memory. **Why:** SF is the regulated SoR for Renegade-wholesaled CAP data; wrong writes propagate immediately with no easy rollback and corrupt regulated data. |
+
+## Tech-pick revisions
+
+| # | Date | Decision | Rationale |
+|---|---|---|---|
+| TR1 | 2026-05-18 | **All three new services in Go**, not mixed Go/Python. `aria-projector` flipped from Python (architect's original recommendation) to Go. Existing `embedding-pipeline` stays Python (not rewriting). | **Gain:** single skill set + CI/Docker pattern across new services; ~30–50 MB resting RAM vs Python's 150–300 MB (matters for 3+ Fargate tasks); sub-second cold start (Python is 5–10s — critical for projector scale-out on event bursts); first-class gRPC for SF Pub/Sub API; confluent-kafka-go is solid; compile-time type safety catches schema-evolution mistakes. **Lose with Python on projector:** ergonomic JSON/dict wrangling for JSONB — but wire-schema clients are generating Go structs anyway via `clients/go/`; projector consumes generated types. **Over-engineering risk in all-Go:** Go struct definitions for every wire variant — free (codegen). Schema evolution: `json.RawMessage` + `map[string]any` handles unknown fields cleanly. **Bottom line:** single-language operational simplicity outweighs Python's data-shape edge. |
+
+## P0 lock-ins from SF describes (2026-05-18)
+
+After running P0-010 (`VRNA__Claims__c`) + P0-012 (`VRNA__Change_Request_Endorsement__c`) describes against production org, several wire-schema enums tightened to match SF reality. Detail in [[services/plans/aria-as-brain/engineering/field-mappings/p0-describes-2026-05-18|p0-describes-2026-05-18.md]].
+
+| # | Lock-in |
+|---|---|
+| SD1 | **EndorsementState collapsed to `requested \| applied`** (was `requested \| approved \| applied \| declined`). SF has no `approved` or `declined` states — endorsements either reach `Finished`/`Completed by System` or they don't. |
+| SD2 | **`endorsement-event/v1` projector filters SF rows to `Type IN ('Endorsement', 'Change Request', 'Audit', 'Reinstatement')`**. The SF object also holds Cancellation / Non-Renewal — those flow as canonical Kafka events (`policy.cancellation_requested.v1`, `policy.non_renewal_requested.v1`), NOT as wire-schema events. |
+| SD3 | **`ClaimLossType` enum is `auto \| property \| liability \| work_comp \| other`** — direct map from SF `VRNA__Claim_Type__c`'s 4-value picklist + null fallback. |
+| SD4 | **Phase A `claim-event/v1.lifecycle_state` is just `fnol_filed`.** Raw SF status preserved in `phase12_placeholder.sf_lifecycle_status` (`First_Report \| Open \| Closed \| Closed No Pay \| Withdrawn`) so Phase 12 can promote full lifecycle without a wire-schema breaking change. |
+| SD5 | **`VRNA__Amount_Paid__c` does NOT exist on `VRNA__Claims__c`** (PR #4 confirmed correct). Use `VRNA__Total_Amount_Paid__c` for `preliminary_amount_paid` and `VRNA__Reserve__c` for `preliminary_amount_reserved`. |
 
 ## Open / deferred decisions
 

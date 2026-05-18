@@ -51,10 +51,10 @@ All ratified at engineering meeting:
 
 | ID | Item | Owner | Status | Blocking? |
 |---|---|---|---|---|
-| **P0-010** | Run `make sf-describe OBJ=VRNA__Claims__c` in production org | salesforce-dev | ⬜ | yes (blocks `claim-event/v1` finalization) |
-| **P0-011** | Fix `field_mapping.py:460–471` CLAIM_FIELDS based on P0-010 | python-dev | ⬜ | yes (Phase B `claim.fnol_filed` CDC depends on this) |
-| **P0-012** | Run `make sf-describe OBJ=VRNA__Change_Request_Endorsement__c` | salesforce-dev | ⬜ | yes (blocks `endorsement-event/v1` finalization) |
-| **P0-013** | Map VRNA status picklist values → `EndorsementState` enum (`requested` / `approved` / `applied` / `declined`) | architectural lead + salesforce-dev | ⬜ | yes |
+| **P0-010** | Run `make sf-describe OBJ=VRNA__Claims__c` in production org | salesforce-dev | ✅ done — output captured in [[services/plans/aria-as-brain/engineering/field-mappings/p0-describes-2026-05-18\|p0-describes-2026-05-18]] | yes (blocks `claim-event/v1` finalization) |
+| **P0-011** | Fix `field_mapping.py:460–471` CLAIM_FIELDS based on P0-010 | python-dev | 🔄 (PR #4 fix confirmed correct — no `VRNA__Amount_Paid__c`; use `VRNA__Total_Amount_Paid__c` + `VRNA__Reserve__c`) | yes |
+| **P0-012** | Run `make sf-describe OBJ=VRNA__Change_Request_Endorsement__c` | salesforce-dev | ✅ done — see p0-describes-2026-05-18 | yes |
+| **P0-013** | Map VRNA status picklist → `EndorsementState` enum | architectural lead + salesforce-dev | ✅ done — enum **collapsed to `requested \| applied`** (no approved/declined exists in VRNA). Type discriminator filters to `Endorsement \| Change Request \| Audit \| Reinstatement`. See p0-describes-2026-05-18. | yes |
 
 ### C. Cross-team alignment (Phase B blockers, not Phase A)
 
@@ -73,9 +73,9 @@ All ratified at engineering meeting:
 | **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (PR #6) | yes |
 | **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
-| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module | go-dev or python-dev | ⬜ | no (Phase A M2 deliverable) |
-| **P0-023** | Scaffold `aria/services/aria-projector/` module | python-dev or go-dev | ⬜ | no (Phase A M2) |
-| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module | go-dev | ⬜ | no (Phase A M2) |
+| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ⬜ | no (Phase A M2 deliverable) |
+| **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ⬜ | no (Phase A M2) |
+| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module (Go, SF Pub/Sub gRPC + Bulk API; read-only) | go-dev | ⬜ | no (Phase A M2) |
 | **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ✅ done (PR #6) | yes |
 | **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | ⬜ | no |
 | **P0-027** | Postgres roles `aria_canonical_reader` / `aria_agent_writer` / `aria_compliance_reader` / `aria_projector` created | postgres-dev | ✅ done (folded into P0-025; created in `000_create_schemas.sql`) | no |

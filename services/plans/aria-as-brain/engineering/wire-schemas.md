@@ -122,65 +122,119 @@ Migration to `aria/libs/renegade-domain/`: Phase 0 task P0-020.
 
 ## `endorsement-event/v1` (greenfield, Phase A commit)
 
-Carries post-bind policy changes — mid-term endorsements. Per ADR-019 (decomposition: single `canonical.endorsement` with `lifecycle_state ENUM`).
+Carries post-bind policy changes — mid-term endorsements. Single `canonical.endorsement` with `lifecycle_state` discriminator.
 
-Top-level shape (draft, to be finalized after P0-012/013 SF describes):
+**Enum values locked 2026-05-18** after P0-010/012/013 SF describes — see [[services/plans/aria-as-brain/engineering/field-mappings/p0-describes-2026-05-18|field-mappings/p0-describes-2026-05-18.md]].
+
+Important: `VRNA__Change_Request_Endorsement__c` in SF is a multi-purpose change-request table. The projector filters rows to `Type IN ('Endorsement', 'Change Request', 'Audit', 'Reinstatement')` for this wire. Cancellation / Non-Renewal flow as separate canonical Kafka events.
+
+Top-level shape:
 ```json
 {
   "endorsement_id": "uuid",
+  "endorsement_number_display": "string",       // SF "Policy Change #" Name field
   "policy_id": "uuid",
-  "submitted_at": "2026-08-15T14:32:01Z",
-  "lifecycle_state": "applied",      // requested | approved | applied | declined
-  "requested_change_type": "vehicle_add",   // enum
-  "requested_change_payload": { ... },       // shape varies by change_type
-  "premium_delta": 124.50,
-  "effective_date": "2026-08-20",
-  "approved_by": "user_id",
-  "approved_at": "2026-08-16T09:11:00Z",
-  "applied_at": "2026-08-16T09:12:00Z",
-  "declined_reason": null,
-  "wholesaler_id": "renegade",       // dual-wholesaler per ADR-021
+  "submitted_at": "2026-08-15T14:32:01Z",       // = SF CreatedDate
+  "lifecycle_state": "applied",                  // requested | applied
+  "requested_change_type": "policy_change",     // policy_change | audit | reinstatement
+  "requested_change_payload": {
+    "description": "string"                      // SF VRNA__Description__c
+  },
+  "affected_lobs": ["personal_auto"],            // from SF VRNA__Policy_Types_Affected__c multipicklist
+  "premium_delta": 124.50,                       // SF VRNA__Premium_Amount__c
+  "post_endorsement_annualized_premium": 1450.00,// SF VRNA__Endorsement_Annualized_Premium__c
+  "effective_date": "2026-08-20",                // SF VRNA__Endorsement_Effective_Date__c
+  "applied_at": "2026-08-16T09:12:00Z",          // = SF LastModifiedDate when state=applied; else null
+  "applied_by": "user_id_string",                // = SF LastModifiedById; null when state=requested
+  "fees": {
+    "agency_commission_amount": 12.45,
+    "agency_commission_percent": 0.10,
+    "agency_fee": 0,
+    "carrier_fee": 0,
+    "surplus_lines_tax": 0,
+    "stamping_fee": 0,
+    "state_municipal_tax": 0
+  },
+  "wholesaler_id": "renegade",                   // dual-wholesaler per pilot-scope
   "agency_id": "uuid",
   "trace_id": "X-Ray-segment-id"
 }
 ```
 
-Open: `requested_change_type` enum needs SF picklist values from `VRNA__Change_Request_Endorsement__c` — P0-012/013.
+**Lifecycle state mapping from SF:**
+
+| SF `VRNA__Status__c` | wire `lifecycle_state` |
+|---|---|
+| `Started` | `requested` |
+| `Finished` | `applied` |
+| `Completed by System` | `applied` |
+
+No `approved`/`declined` states exist in VRNA today. If carrier-API gating surfaces them later, expand the enum in a follow-up wire-schema version (dual-publish per ADR-018).
+
+**Requested change type mapping from SF:**
+
+| SF `VRNA__Type__c` | wire `requested_change_type` | Projected? |
+|---|---|---|
+| `Endorsement` | `policy_change` | yes |
+| `Change Request` | `policy_change` | yes |
+| `Audit` | `audit` | yes |
+| `Reinstatement` | `reinstatement` | yes |
+| `Cancellation` | — | no — canonical event `policy.cancellation_requested.v1` |
+| `Non-Renewal` | — | no — canonical event `policy.non_renewal_requested.v1` |
+| `Other` | — | no — discarded |
 
 ## `claim-event/v1` (greenfield, Phase A commit, FNOL-only)
 
 Carries First Notice of Loss + minimal lifecycle. **FNOL-only scope** for Phase A; full claim lifecycle is Phase 12 (M12 design).
 
+**Enum values locked 2026-05-18** after P0-010 SF describe — see [[services/plans/aria-as-brain/engineering/field-mappings/p0-describes-2026-05-18|field-mappings/p0-describes-2026-05-18.md]].
+
 Top-level shape:
 ```json
 {
   "claim_id": "uuid",
+  "claim_number": "string",                       // SF VRNA__Claim_Number__c
   "policy_id": "uuid",
-  "loss_date": "2026-08-10",
-  "reported_at": "2026-08-15T14:32:01Z",
-  "reported_by": {
-    "kind": "insured | producer | adjuster | other",
-    "contact_id": "uuid?",
-    "name": "string?",
-    "phone": "string?",
-    "email": "string?"
-  },
-  "loss_type": "collision",          // SF picklist; full enum TBD via P0-010
-  "loss_description": "string",
-  "preliminary_amount_reserved": 5000,
-  "preliminary_amount_paid": 0,
-  "lifecycle_state": "fnol_filed",   // fnol_filed (Phase A only; later: assigned, investigated, closed)
+  "loss_date": "2026-08-10",                      // SF VRNA__Date_of_Loss__c
+  "reported_at": "2026-08-15T14:32:01Z",          // SF CreatedDate (system-recorded; richer than VRNA__Date_Reported__c which is date-only)
+  "loss_type": "auto",                            // auto | property | liability | work_comp | other
+  "loss_cause_code": "string?",                   // SF VRNA__Loss_Cause_Code__c — finer-grained than loss_type
+  "loss_description": "string",                   // SF VRNA__Description__c
+  "damage_description": "string?",                // SF VRNA__Damage_Description__c
+  "preliminary_amount_reserved": 5000,            // SF VRNA__Reserve__c
+  "preliminary_amount_paid": 0,                   // SF VRNA__Total_Amount_Paid__c
+  "lifecycle_state": "fnol_filed",                // Phase A: only fnol_filed
   "wholesaler_id": "renegade",
   "agency_id": "uuid",
   "trace_id": "X-Ray-segment-id",
   "phase12_placeholder": {
     "comment": "Full claim lifecycle (assigned, investigated, settled, closed, reopened) reserved for Phase 12. Phase A is FNOL-only.",
-    "reserved_for_phase12": true
+    "reserved_for_phase12": true,
+    "sf_lifecycle_status": "First_Report",        // raw SF VRNA__Status__c (First_Report | Open | Closed | Closed No Pay | Withdrawn)
+    "preliminary_amount_paid_to_date": 0,         // SF VRNA__Paid__c
+    "probable_incurred": 0,                       // SF VRNA__Probable_Incurred_Amount__c
+    "loss_adjustment_expense": 0,                 // SF VRNA__LAE__c
+    "is_catastrophe": false,                      // SF VRNA__Catastrophe_Loss_Indicator__c
+    "is_litigation": false,                       // SF VRNA__Litigation_Indicator__c
+    "is_total_loss": false,                       // SF VRNA__Total_Loss_Indicator__c
+    "adjuster_name": "string?",                   // SF VRNA__Adjuster__c — PII-redact before write
+    "adjuster_email": "string?",                  // SF VRNA__Adjuster_s_Email__c — PII-redact
+    "adjuster_phone": "string?"                   // SF VRNA__Adjuster_s_Phone__c — PII-redact
   }
 }
 ```
 
-Open: `loss_type` enum needs SF describe on `VRNA__Claims__c` — P0-010.
+**Loss type mapping from SF `VRNA__Claim_Type__c`:**
+
+| SF value | wire `loss_type` |
+|---|---|
+| `Auto` | `auto` |
+| `Property` | `property` |
+| `Liability` | `liability` |
+| `Work Comp` | `work_comp` |
+| (null) | `other` |
+
+**Lifecycle state for Phase A:** Phase A wire emits `lifecycle_state = "fnol_filed"` for every claim regardless of SF status. The raw SF status is preserved in `phase12_placeholder.sf_lifecycle_status` so Phase 12 can promote full lifecycle (`open` / `closed` / `closed_no_pay` / `withdrawn`) without a wire-schema breaking change.
 
 ## Wire schema vs canonical event
 

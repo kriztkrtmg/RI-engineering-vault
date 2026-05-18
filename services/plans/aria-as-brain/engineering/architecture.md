@@ -89,13 +89,15 @@ SOURCE SYSTEMS                            ADAPTERS publish canonical envelope
 
 Five distinct concerns. Each is a module under `aria/services/` (monorepo per ADR-022).
 
-| Service | Concern |
-|---|---|
-| `aria/services/aria-projector/` | Consume canonical events from MSK; write `canonical.*` rows; idempotent + version-monotonic. Stateless. Replay-safe. |
-| `aria/services/aria-agent-gateway/` | GraphQL + SSE + REST shim. Scope-narrowing middleware. Decision-trace logging. Auth0 JWT validation. |
-| `aria/services/sf-canonical-bridge/` | SF CDC subscription (Pub/Sub API) + Bulk API 2.0 puller. Publishes canonical envelope to MSK. |
-| Existing: `aria/services/embedding-pipeline/` | Today's pipeline; keeps running. Eventually subsumed by `aria-projector` once parity is verified. |
-| Existing: `aria/services/aria-api/` | Today's MCP + 9-report API; keeps running. Eventually subsumed by `aria-agent-gateway`. |
+| Service | Language | Concern |
+|---|---|---|
+| `aria/services/aria-projector/` | **Go** | Consume canonical events from MSK; write `canonical.*` rows; idempotent + version-monotonic. Stateless. Replay-safe. |
+| `aria/services/aria-agent-gateway/` | **Go** (gqlgen) | GraphQL + SSE + REST shim. Scope-narrowing middleware. Decision-trace logging. Auth0 JWT validation. |
+| `aria/services/sf-canonical-bridge/` | **Go** | SF CDC subscription (Pub/Sub gRPC API) + Bulk API 2.0 puller. Publishes canonical envelope to MSK. **Read-only against SF** (see `product/decisions.md §P3`). |
+| Existing: `aria/services/embedding-pipeline/` | Python | Today's pipeline; keeps running. Eventually subsumed by `aria-projector` once parity is verified. |
+| Existing: `aria/services/orchestration/` + `aria/services/mcp-server/` | Go | Today's HTTP/MCP surface. Eventually subsumed by `aria-agent-gateway`. |
+
+All three new services in Go (revised 2026-05-18 from architect's original mixed Go/Python recommendation). See `product/decisions.md §TR1` for the rationale.
 
 **Identity-resolver and command-router are owned by AH-Platform**, not ARIA (per ADR-004 §6). ARIA consumes them over the network.
 
