@@ -81,7 +81,7 @@ Biweekly KT = ~26 sessions/year. Without structure, drifts to "vendor demos, we 
 
 Specific code-transfer milestones layer on top of the biweekly KT cadence:
 
-- **Prixa MCP layer handoff (~3 months from first GraphQL integration).** Prixa builds and owns the MCP shim on top of ARIA's GraphQL surface during the build period; MCP code transfers to Renegade by ~Phase C M8 (per [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014]] 2026-05-11 decision). KT cadence covers MCP tool-design review every 2 weeks during the build window so Renegade has reviewed the shape by handoff. KT notes for the MCP-design sessions must include the tool surface diff vs. prior 2 weeks.
+- **Prixa MCP layer handoff (~3 months from first GraphQL integration).** Prixa builds and owns the MCP shim on top of ARIA's GraphQL surface during the build period; MCP code transfers to Renegade by ~Phase C M8 (per [[services/plans/aria-as-brain/engineering/agent-api|ADR-014]] 2026-05-11 decision). KT cadence covers MCP tool-design review every 2 weeks during the build window so Renegade has reviewed the shape by handoff. KT notes for the MCP-design sessions must include the tool surface diff vs. prior 2 weeks.
 - **Future handoffs follow the same pattern**: per-agent code transfer at the end of each phase gate, with KT notes covering the design decisions for that agent.
 
 ### Reconciliation with prior work

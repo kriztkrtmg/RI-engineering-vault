@@ -8,18 +8,18 @@ related_services:
   - "[[services/salesforce]]"
   - "[[services/aria]]"
 related_adrs:
-  - "[[adrs/aria-as-brain/adr-011-aria-as-brain-charter]]"
-  - "[[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms]]"
-  - "[[adrs/aria-as-brain/adr-014-aria-agent-surface]]"
+  - "[[services/plans/aria-as-brain/product/README]]"
+  - "[[services/plans/aria-as-brain/engineering/ingestion]]"
+  - "[[services/plans/aria-as-brain/engineering/agent-api]]"
 companion_to:
-  - "[[services/plans/aria-as-brain/canonical-schema-v0]]"
-  - "[[services/plans/aria-as-brain/field-mapping-vrna-policy]]"
-  - "[[services/plans/aria-as-brain/field-mapping-vrna-account]]"
+  - "[[services/plans/aria-as-brain/engineering/canonical-store]]"
+  - "[[services/plans/aria-as-brain/engineering/field-mappings/vrna-policy]]"
+  - "[[services/plans/aria-as-brain/engineering/field-mappings/vrna-account]]"
 ---
 
 # CAP REST API — implementation reference
 
-The current, up-to-date contract for the Salesforce-hosted **Carrier Application Platform (CAP) REST API** — the surface ARIA's canonical projector consumes for the long-tail / drift-repair path per [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms|ADR-013]].
+The current, up-to-date contract for the Salesforce-hosted **Carrier Application Platform (CAP) REST API** — the surface ARIA's canonical projector consumes for the long-tail / drift-repair path per [[services/plans/aria-as-brain/engineering/ingestion|ADR-013]].
 
 > **Source of truth**: `~/projects/github/salesforce/docs/openapi/submission-api.yaml` (OpenAPI 3.0.3, spec version `2.0.0`). When this note disagrees with the spec, the spec wins — open a PR against this file.
 > **Module**: `force-app/main/submissionApi/` (the module is named `submissionApi/` on disk but the surface is branded **CAP**; tag in OpenAPI is `CAP`).
@@ -386,10 +386,10 @@ Error body shape:
 
 - **Replaces the multi-SObject Bulk pull** for canonical-store backfill: `GET /cap/list?limit=25&offset=N` returns the canonical CAP envelope shape (`account / business / contacts[] / policies[] / submission`) already merged and projected. ~92 pages cover the 2,281-account qastageb tenant (~5-min cycle budget).
 - **`source_id` is the SF Id directly** — no legacy-key xref needed on canonical rows. Aligns with ADR-013's `LastModifiedDate > :checkpoint` reconciler key.
-- **`riskFlags` is decision-trace gold** — 8 multiselect arrays + 1 single-select category, all SF-flow-driven. Surface in the Analytics Agent ([[adrs/aria-as-brain/adr-016-analytics-agent-and-authorization]]) and the multi-RAG indexes. Each list is a fixed enum, so it's ready to use as faceted indexes without further normalisation.
+- **`riskFlags` is decision-trace gold** — 8 multiselect arrays + 1 single-select category, all SF-flow-driven. Surface in the Analytics Agent ([[services/plans/aria-as-brain/engineering/agent-api]]) and the multi-RAG indexes. Each list is a fixed enum, so it's ready to use as faceted indexes without further normalisation.
 - **Submission-synth caveat** — for the ~99 % of accounts that never went through CAP ingest, `submission.submittedAt = Account.CreatedDate`, `agentCode = Account.CreatedBy.Username`, `channel = 'default'`, `source = 'salesforce'`. Treat as best-effort; not an ingest timestamp.
-- **Hot path stays on CDC / Pub-Sub** for the 10 hot events enumerated in [[adrs/aria-as-brain/adr-013-canonical-sync-mechanisms#salesforce-hot-set-enumeration-locked-2026-05-11|ADR-013 §hot-set]]. CAP is the long-tail / drift-repair complement, not a replacement.
-- **No event emission** — CAP is pull-only. Event-primary delivery per [[adrs/aria-as-brain/adr-014-aria-agent-surface|ADR-014]] is a separate workstream.
+- **Hot path stays on CDC / Pub-Sub** for the 10 hot events enumerated in [[services/plans/aria-as-brain/engineering/ingestion#salesforce-hybrid-pattern|ingestion §SF hybrid]]. CAP is the long-tail / drift-repair complement, not a replacement.
+- **No event emission** — CAP is pull-only. Event-primary delivery per [[services/plans/aria-as-brain/engineering/agent-api|ADR-014]] is a separate workstream.
 - **Out of scope today**: JSON-stashed blocks (`mortgagee`, `lifeInsured`, `workersComp`, `umbrella`, `generalLiability`, `truckingOperations`, `flags`) populate **only on CAP-ingested policies** — for legacy policies these blocks are empty. Reconstructing them from native SF child objects is a follow-up.
 
 ---

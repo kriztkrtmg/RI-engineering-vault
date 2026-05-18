@@ -7,14 +7,14 @@ tags: [cap, salesforce, aria, validation, reference]
 related_services:
   - "[[services/salesforce]]"
 companion_to:
-  - "[[services/plans/aria-as-brain/cap/cap-api-reference]]"
-  - "[[services/plans/aria-as-brain/field-mapping-vrna-policy]]"
+  - "[[services/plans/aria-as-brain/engineering/cap/cap-api-reference]]"
+  - "[[services/plans/aria-as-brain/engineering/field-mappings/vrna-policy]]"
 in_repo_companion: "docs/openapi/department-lob-matrix.md (renegade-org/salesforce, branch feature/cap-policy-read-symmetry)"
 ---
 
 # CAP — Department ↔ Line of Business matrix
 
-Companion to [[services/plans/aria-as-brain/cap/cap-api-reference|cap-api-reference]]. The in-repo copy at `docs/openapi/department-lob-matrix.md` is what Redoc renders alongside `submission-api.yaml`; this vault note is the editable working reference.
+Companion to [[services/plans/aria-as-brain/engineering/cap/cap-api-reference|cap-api-reference]]. The in-repo copy at `docs/openapi/department-lob-matrix.md` is what Redoc renders alongside `submission-api.yaml`; this vault note is the editable working reference.
 
 ## TL;DR
 

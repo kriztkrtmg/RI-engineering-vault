@@ -1,0 +1,414 @@
+---
+title: ARIA-as-Brain — Backlog
+owner: parakram
+updated: 2026-05-18
+---
+
+# Backlog
+
+Single source of truth for "what's next, who owns it, what's done" across the full ARIA-as-Brain program. Commits to the `aria-as-brain` branch reference task IDs in the subject so the git log doubles as an audit trail of completion.
+
+**Status legend:** ⬜ open · 🔄 in-progress · ✅ done · ⛔ blocked · 🚫 cancelled · 📋 not-yet-started
+
+**Commit pattern:** `<type>(aria-as-brain): [P0-NNN | A-NNN] description`. Single task ID per commit when possible.
+
+---
+
+## Phase index
+
+| Phase | Window | Theme | Status |
+|---|---|---|---|
+| **Phase 0** | 2026-05-18 → 2026-06-01 (2 wk pre-flight) | Ratify decisions, SF describes, scaffolding | 🔄 in-progress (P0-001 → P0-009 ✅) |
+| **Phase A** | M1–M3 (2026-06 → 2026-08) | Substrate v0: canonical store, SF projector, GraphQL gateway v0, decision-trace skeleton, 3 wire schemas | 📋 not started |
+| **Phase B** | M4–M6 (2026-09 → 2026-11) | RAG plurality + identity v1 + Renewal canary + selective AH (dual-wholesaler two-track) | 📋 not started |
+| **Phase C** | M7–M9 (2026-12 → 2027-02) | Command router v1 + GraphQL/SSE full surface + wire-shape recomposition + time-travel | 📋 not started |
+| **Phase D** | M10–M12 (2027-03 → 2027-05) | Scale + eval + productization optionality | 📋 not started |
+
+---
+
+## Phase 0 — Pre-flight (active)
+
+**Window:** 2026-05-18 → 2026-06-01
+**Exit criterion:** all blocking items closed → Phase A coding starts 2026-06-02
+
+### A. Engineering meeting (✅ done 2026-05-18)
+
+All ratified at engineering meeting:
+
+| ID | Item | Status |
+|---|---|---|
+| **P0-001** | Schedule engineering meeting | ✅ done |
+| **P0-002** | Ratify schema namespace (`canonical.*` / `agent.*` / `rag.*`) | ✅ done |
+| **P0-003** | Ratify wire-schema family governance | ✅ done |
+| **P0-004** | Ratify SF-only pilot + Renegade-wholesaler model (dual-wholesaler revised same day) | ✅ done |
+| **P0-005** | Confirm wire-inbound path = events-only (no direct POST to ARIA, including SF) | ✅ done |
+| **P0-006** | Ratify aggregate decomposition defaults (business folded into account; mortgagee/life_insured/GL/WC/trucking as JSONB; single canonical.endorsement with lifecycle_state ENUM) | ✅ done |
+| **P0-007** | Agree freshness SLOs (hot CDC p95 <10s; Bulk long-tail p95 <8m) | ✅ done |
+| **P0-008** | Agree read-latency budget (per-aggregate p50 <10ms; policyContext p50 <50ms, p95 <200ms) | ✅ done |
+| **P0-009** | Lock endorsement lifecycle decomposition (single table + ENUM) | ✅ done |
+
+### B. SF describes (data pre-flight)
+
+| ID | Item | Owner | Status | Blocking? |
+|---|---|---|---|---|
+| **P0-010** | Run `make sf-describe OBJ=VRNA__Claims__c` in production org | salesforce-dev | ⬜ | yes (blocks `claim-event/v1` finalization) |
+| **P0-011** | Fix `field_mapping.py:460–471` CLAIM_FIELDS based on P0-010 | python-dev | ⬜ | yes (Phase B `claim.fnol_filed` CDC depends on this) |
+| **P0-012** | Run `make sf-describe OBJ=VRNA__Change_Request_Endorsement__c` | salesforce-dev | ⬜ | yes (blocks `endorsement-event/v1` finalization) |
+| **P0-013** | Map VRNA status picklist values → `EndorsementState` enum (`requested` / `approved` / `applied` / `declined`) | architectural lead + salesforce-dev | ⬜ | yes |
+
+### C. Cross-team alignment (Phase B blockers, not Phase A)
+
+| ID | Item | Owner | Status | Blocks |
+|---|---|---|---|---|
+| **P0-014** | Producer identity in dual-wholesaler — ADR-004 §6 clarification | core engineering | ⬜ | Phase B M4 |
+| **P0-015** | Renegade-wholesale-books-in-SF ratified by product + finance | parakram → product + finance | ⬜ | Phase B billing/commissions |
+| **P0-016** | Lead-gen platform design — new service vs SF Lead extension vs fan-out | parakram + architectural lead + AH-Platform | ⬜ | Phase B `canonical.lead` |
+| **P0-017** | Prixa team awareness — Phase A timeline, GraphQL surface design, 3-month MCP handoff | parakram (PM) | ⬜ | Phase B M5 communication |
+| **P0-018** | AH-Platform team awareness — Phase A defers AH; Phase B selective 3-aggregate scope | parakram (PM) | ⬜ | Phase B alignment |
+
+### D. Engineering scaffolding (per monorepo per ADR-022)
+
+| ID | Item | Owner | Status | Blocking Phase A? |
+|---|---|---|---|---|
+| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ⬜ | yes |
+| **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no |
+| **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
+| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module | go-dev or python-dev | ⬜ | no (Phase A M2 deliverable) |
+| **P0-023** | Scaffold `aria/services/aria-projector/` module | python-dev or go-dev | ⬜ | no (Phase A M2) |
+| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module | go-dev | ⬜ | no (Phase A M2) |
+| **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ⬜ | yes |
+| **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | ⬜ | no |
+| **P0-027** | Set up `aria-canonical-reader`, `aria-agent-writer`, `aria-compliance-reader`, `aria-projector` Postgres roles | postgres-dev | ⬜ | no |
+
+### E. PM / project governance
+
+| ID | Item | Owner | Status |
+|---|---|---|---|
+| **P0-028** | Create GitHub project / Jira epic for ARIA-as-Brain | parakram (PM) | ⬜ |
+| **P0-029** | Establish sprint cadence (2-week sprints) | parakram (PM) | ⬜ |
+| **P0-030** | Establish weekly engineering sync | parakram (PM) | ⬜ |
+| **P0-031** | Establish bi-weekly architecture review | architectural lead | ⬜ |
+| **P0-032** | Confirm Phase A staffing (3 eng + 1 contractor by 2026-06-01) | parakram + engineering management | ⬜ (blocking Phase A start) |
+| **P0-033** | Commit-message discipline documented | parakram (PM) | ⬜ |
+
+### F. Wire-schema ADR finalization (post-engineering-meeting)
+
+After P0-010/012 SF describes complete, finalize the two greenfield schemas:
+
+| ID | Item | Owner | Status |
+|---|---|---|---|
+| **P0-034** | Finalize `endorsement-event/v1` — fill picklist→enum mapping from P0-013 | architectural lead | ⬜ |
+| **P0-035** | Finalize `claim-event/v1` — confirm FNOL-only scope; verify `phase12_placeholder` namespace | architectural lead | ⬜ |
+| **P0-036** | Commit `schemas/endorsement-event/v1.json` to `renegade-domain` | architectural lead | ⬜ |
+| **P0-037** | Commit `schemas/claim-event/v1.json` to `renegade-domain` | architectural lead | ⬜ |
+| **P0-038** | Register both new schemas in AWS Glue Schema Registry | devops | ⬜ |
+
+### Phase 0 exit criteria
+
+Phase A coding (sprint A-1) can begin when:
+
+- ✅ Engineering meeting held, P0-001 → P0-009 ratified (done 2026-05-18)
+- ⬜ SF describes done (P0-010, P0-012)
+- ⬜ Claims field mapping fixed (P0-011)
+- ⬜ Endorsement state picklist mapped (P0-013)
+- ⬜ `aria/libs/renegade-domain/` scaffolded with `policy-submission/v1` migrated (P0-019, P0-020)
+- ⬜ First canonical migration ready (P0-025)
+- ⬜ Phase A staffing confirmed (P0-032)
+- ⬜ Sprint cadence + tracking established (P0-029, P0-033)
+
+Items in section C (cross-team alignment) are tracked but don't block Phase A coding.
+
+---
+
+## Phase A — Substrate v0 (M1–M3)
+
+**Theme:** SF-only pilot. Prove canonical store + projector + GraphQL gateway + decision-trace skeleton work end-to-end against one source system.
+
+**Estimated capacity:** 3 engineers + 1 contractor, ~12 wks. Buffer: 20%.
+
+### A.1 Canonical store + schema namespace setup (M1)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-001** | Create `canonical` / `agent` / `rag` schemas in Postgres (`000_create_schemas.sql`) + role grants | postgres-dev | 📋 |
+| **A-002** | Land `canonical.policy` + `canonical.policy_history` (DDL + indexes) | postgres-dev | 📋 |
+| **A-003** | Land `canonical.account` + history (`account_kind` discriminator; `business_attrs JSONB`) | postgres-dev | 📋 |
+| **A-004** | Land `canonical.contact` + history (`role ENUM`, `is_primary BOOLEAN`) | postgres-dev | 📋 |
+| **A-005** | Land `canonical.party` + history (identity bootstrap target) | postgres-dev | 📋 |
+| **A-006** | Land `canonical.quote` + history | postgres-dev | 📋 |
+| **A-007** | Land `canonical.coverage` + history | postgres-dev | 📋 |
+| **A-008** | Land `canonical.submission` + history | postgres-dev | 📋 |
+| **A-009** | Land `canonical.endorsement` + history (empty Phase A; populated Phase B) | postgres-dev | 📋 |
+| **A-010** | Land `canonical.claim` + history (8 records smoke test) | postgres-dev | 📋 |
+| **A-011** | Land `canonical.driver`, `canonical.asset` (vehicle + dwelling), `canonical.location` | postgres-dev | 📋 |
+| **A-012** | Land `agent.decision`, `.action_proposal`, `.action_outcome`, `.eval_run` (Phase A skeleton) | postgres-dev | 📋 |
+| **A-013** | Land `rag.embedding` + first per-(model, dim) physical index matching existing policy_embeddings | postgres-dev | 📋 |
+
+### A.2 SF ingestion (M1–M2)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-014** | `sf-canonical-bridge` MVP: subscribe to SF Pub/Sub API for `policy.bound` | go-dev | 📋 |
+| **A-015** | Extend bridge to all 6 Phase A hot-set events | go-dev | 📋 |
+| **A-016** | Bulk API 2.0 puller (5-min cadence) for long-tail SF objects | go-dev | 📋 |
+| **A-017** | 15-min Bulk reconciler for drift repair | go-dev | 📋 |
+| **A-018** | One-time hydration script for existing 60K+ policies → `canonical.policy` | python-dev | 📋 |
+
+### A.3 Projector (M2)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-019** | `aria-projector` service MVP: stateless MSK consumer | go-dev or python-dev | 📋 |
+| **A-020** | Idempotency: `canonical.processed_events(event_id PK)` table + dedup check | dev | 📋 |
+| **A-021** | Version-monotonic upsert (`ON CONFLICT … WHERE version < EXCLUDED.version`) | dev | 📋 |
+| **A-022** | Fan-out: one canonical event → multiple aggregates (policy.bound decomposes into 6 aggregates) | dev | 📋 |
+| **A-023** | Schema evolution: unknown fields land in `metadata JSONB` | dev | 📋 |
+| **A-024** | Projection-correctness audit: 15-min sampler vs S3 archive | dev | 📋 |
+
+### A.4 GraphQL gateway v0 (M2–M3)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-025** | `aria-agent-gateway` MVP: health check + Auth0 JWT validation | go-dev | 📋 |
+| **A-026** | Scope-narrowing middleware (cross-agency leakage test passes) | go-dev | 📋 |
+| **A-027** | GraphQL types: `Policy`, `Account`, `Quote`, `Coverage`, `Contact`, `PolicyContext` | go-dev | 📋 |
+| **A-028** | Query: `policy(id, asOf: DateTime)` (asOf wired for time-travel; full impl Phase C) | go-dev | 📋 |
+| **A-029** | Query: `policyContext(policyId)` with DataLoader (p50 <50ms) | go-dev | 📋 |
+| **A-030** | REST shim: `/v1/canonical/policy/:id`, `/v1/canonical/policy/:id/context` | go-dev | 📋 |
+
+### A.5 SSE subscriptions (M3)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-031** | SSE endpoint `/v1/sse/events?agency_id=...` with scope filtering | go-dev | 📋 |
+| **A-032** | SSE delivers 5 Phase A canonical events to test endpoint | go-dev | 📋 |
+| **A-033** | `agent.gateway_access_log` write on every gateway request | go-dev | 📋 |
+
+### A.6 Wire schemas (M3)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-034** | Commit `endorsement-event/v1.json` to `renegade-domain` (after P0-034) | architectural lead | 📋 |
+| **A-035** | Commit `claim-event/v1.json` to `renegade-domain` (after P0-035) | architectural lead | 📋 |
+| **A-036** | CONSUMERS.md for all 3 wire schemas | architectural lead | 📋 |
+| **A-037** | Generated clients published (JVM, TS, Python; Go if needed) | architectural lead + CI | 📋 |
+
+### A.7 Decision-trace skeleton (M3)
+
+| ID | Task | Owner | Status |
+|---|---|---|---|
+| **A-038** | First dummy decision logged into `agent.decision`; chain to proposal → outcome → eval_run | python-dev | 📋 |
+
+### A.8 Verification (end M3)
+
+| ID | Acceptance criterion | Status |
+|---|---|---|
+| **A-AC-1** | Replay 5-event window from MSK archive → 10 random policies match SF within freshness | 📋 |
+| **A-AC-2** | `endorsement-event/v1` schema committed, Glue-registered, ARIA + AH-Platform sign off | 📋 |
+| **A-AC-3** | `claim-event/v1` schema committed; 8 existing VRNA claims project into `canonical.claim` | 📋 |
+| **A-AC-4** | GraphQL `policy(id)` + `policyContext(policyId)` correctly scope-narrowed | 📋 |
+| **A-AC-5** | SSE delivers 5 Phase A canonical events within p95 freshness | 📋 |
+| **A-AC-6** | `is_test_data` filter active across all reads | 📋 |
+
+**Phase A demo deliverable:** SF `policy.bound` event → MSK → projector → `canonical.policy` → GraphQL `policyContext(policyId)` returns the new policy → SSE delivers the event to a subscribed test client. Demo-able at end M3.
+
+---
+
+## Phase B — RAG plurality + Renewal canary + selective AH (M4–M6)
+
+**Theme:** First visible "agent doing work" lands. Renewal Agent canary in pre-prod. 2 new RAG indexes. AH integration on two tracks (dual-wholesaler).
+
+### B.1 Identity service v1 (M4)
+
+| ID | Task | Status |
+|---|---|---|
+| **B-001** | Identity service: confidence-thresholded matching + manual review queue | 📋 |
+| **B-002** | SF Contact/Account → `canonical.party` bootstrap (Phase A bootstrap → v1) | 📋 |
+| **B-003** | (Conditional on P0-014) Producer-identity migration AH-Platform → SF if ADR-004 §6 amendment lands | 📋 |
+
+### B.2 Renewal canary prerequisites (M4–M5)
+
+| ID | Task | Status |
+|---|---|---|
+| **B-004** | `canonical.renewal` synthetic aggregate + cron emitter (60d before expiration) | 📋 |
+| **B-005** | `canonical.endorsement` projector live (consumes Phase A `endorsement_applied`) | 📋 |
+| **B-006** | RAG index #3: `customer_profile_embeddings` (semantic recall >80%) | 📋 |
+| **B-007** | RAG index #4: `carrier_appetite_embeddings` (Athena-fed; top-10 carriers) | 📋 |
+| **B-008** | Decision-trace v1 with full read-context references | 📋 |
+
+### B.3 Renewal canary (M5)
+
+| ID | Task | Status |
+|---|---|---|
+| **B-009** | Prixa Renewal Agent canary integration with ARIA's GraphQL surface | 📋 |
+| **B-010** | 3-month MCP handoff period begins | 📋 |
+| **B-011** | Decision-trace dashboard (accept/edit/reject rate measurable) | 📋 |
+
+### B.4 AH integration — two tracks (dual-wholesaler per ADR-021)
+
+**Track 1 — AH-unique aggregates (wholesaler-blind):**
+
+| ID | Task | Status |
+|---|---|---|
+| **B-012** | AH-Platform `@TransactionalEventListener` adapter — Track 1 scope | 📋 |
+| **B-013** | `canonical.agent_profile` projector + table | 📋 |
+| **B-014** | `canonical.onboarding_progress` projector + table | 📋 |
+| **B-015** | `canonical.lead` projector + table (depends on P0-016) | 📋 |
+
+**Track 2 — non-Renegade-wholesaled CAP + billing + commissions + market:**
+
+| ID | Task | Status |
+|---|---|---|
+| **B-021** | `wholesaler_id` discriminator on `canonical.policy` / `.billing_*` / `.commission` / `.carrier_*` | 📋 |
+| **B-022** | `canonical.wholesaler` reference table | 📋 |
+| **B-023** | AH-Platform `@TransactionalEventListener` adapter — Track 2 on `crm.policy`/`crm.account`/`crm.endorsement` for non-Renegade rows | 📋 |
+| **B-024** | `canonical.billing_invoice` projector (Track 2; non-Renegade from AH `billing`) | 📋 |
+| **B-025** | `canonical.commission` projector (Track 2) | 📋 |
+| **B-026** | `canonical.carrier_appointment` projector (Track 2) | 📋 |
+
+### B.5 SF hot-set expansion (M5)
+
+| ID | Task | Status |
+|---|---|---|
+| **B-016** | Phase B hot-set events activate (`account.created`, `lead.created`, `submission.created`, `claim.fnol_filed`) | 📋 |
+| **B-017** | `claim.fnol_filed` CDC active (depends on P0-011 field mapping fix) | 📋 |
+
+### B.6 GraphQL Endorsement + Claim types (M6)
+
+| ID | Task | Status |
+|---|---|---|
+| **B-018** | GraphQL `Endorsement` type + queries | 📋 |
+| **B-019** | GraphQL `Claim` type + queries | 📋 |
+| **B-020** | SSE subscriptions for `endorsement.applied.v1`, `claim.fnol_filed.v1` | 📋 |
+
+### B.7 Verification (end M6)
+
+| ID | Criterion | Status |
+|---|---|---|
+| **B-AC-1** | Renewal Agent canary makes 100 decisions; each traced | 📋 |
+| **B-AC-2** | `canonical.endorsement` populated with 100+ endorsements | 📋 |
+| **B-AC-3** | `claim.fnol_filed` CDC active; first FNOL in pre-prod | 📋 |
+| **B-AC-4** | AH Track 1 + Track 2 adapters live; non-Renegade-wholesaled rows landing | 📋 |
+| **B-AC-5** | GraphQL `Endorsement` + `Claim` types queryable | 📋 |
+| **B-AC-6** | End-to-end demo: AM submits endorsement in SF → projects → Prixa receives SSE → GraphQL returns updated state | 📋 |
+
+---
+
+## Phase C — Command router v1 + GraphQL/SSE full + wire-shape + time-travel (M7–M9)
+
+### C.1 Command router v1 (M7)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-001** | Command router: `createQuote`, `qualifyLead`, `bindPolicy`, `requestEndorsement`, `requestCancellation`, `mergeParty` (idempotency + retry + DLQ; chaos tests) | 📋 |
+| **C-002** | Idempotency tokens (`Idempotency-Key` header) | 📋 |
+
+### C.2 Full GraphQL surface + wire-shape (M7)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-003** | All Phase A+B+C aggregates queryable via GraphQL | 📋 |
+| **C-004** | Wire-shape endpoint: `GET /v1/wire/policy-submission/:id` validated against schema | 📋 |
+
+### C.3 Time-travel (M8)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-005** | `policy(id, asOf: DateTime)` historically correct (±60s vs SF audit) | 📋 |
+| **C-006** | All aggregates support as-of queries via history tables | 📋 |
+
+### C.4 canonical.asset complete (M8)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-007** | `canonical.asset` (vehicle + dwelling) fully populated from SF | 📋 |
+
+### C.5 RAG #5: claims similarity (M8)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-008** | `claims_similarity_embeddings` index | 📋 |
+
+### C.6 Eval Phase 7 accuracy job (M9)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-009** | Phase 7 accuracy job runs weekly (Renewal + Quoting + Cross-sell) | 📋 |
+| **C-010** | Accuracy report: Renewal acceptance ≥80%, hallucination <5% | 📋 |
+
+### C.7 Prixa MCP handoff (M8–M9)
+
+| ID | Task | Status |
+|---|---|---|
+| **C-011** | MCP "canonical mode" toggle — vendor agents cannot bypass | 📋 |
+| **C-012** | Prixa MCP handoff: code transferred to Renegade | 📋 |
+
+---
+
+## Phase D — Scale, eval, optionality (M10–M12)
+
+### D.1 Decision-trace at agent volume (M10)
+
+| ID | Task | Status |
+|---|---|---|
+| **D-001** | Partition `agent.decision` etc. by month (hot 90d / warm 1y / cold 7y) | 📋 |
+| **D-002** | S3 + Parquet cold archive | 📋 |
+| **D-003** | Gate G7: Postgres-only or hybrid OLAP store? | 📋 |
+
+### D.2 RAG #6: cross-sell propensity (M10)
+
+| ID | Task | Status |
+|---|---|---|
+| **D-004** | `cross_sell_propensity_embeddings` index | 📋 |
+
+### D.3 Multi-tenant readiness review (M11)
+
+| ID | Task | Status |
+|---|---|---|
+| **D-005** | Productization optionality artifact (public canonical schema docs + SDK examples) | 📋 |
+| **D-006** | Multi-tenant readiness report | 📋 |
+
+### D.4 Phase 12 claims service design (M12)
+
+| ID | Task | Status |
+|---|---|---|
+| **D-007** | `canonical.claim` spec'd for full Phase 12 lifecycle | 📋 |
+
+### D.5 Operational handoff (M12)
+
+| ID | Task | Status |
+|---|---|---|
+| **D-008** | Runbook: projection-lag, replay, identity-merge, command-router DLQ, decision-trace archive, RAG re-embed | 📋 |
+| **D-009** | SLO dashboard published | 📋 |
+| **D-010** | Sustained 2–3 FTE mode | 📋 |
+
+---
+
+## Risk register
+
+| Risk | Likelihood | Impact | Mitigation owner | Status |
+|---|---|---|---|---|
+| SF describes (P0-010/012) surface multi-bug field mappings | Low | Med | salesforce-dev | ⬜ |
+| ADR-004 §6 amendment (producer identity) doesn't land | Med | Low for A; Med for B | architectural lead | ⬜ |
+| Wholesale-books-in-SF product+finance ratification slow | Med | High for Phase B billing | parakram → product+finance | ⬜ |
+| Lead-gen platform design unresolved by Phase B M4 | Med | High for `canonical.lead` | architectural lead + AH | ⬜ |
+| Phase A staffing not at 3 eng by 2026-06-01 | Med | High | engineering management | ⬜ |
+| Prixa not ready for Phase B M5 canary | Low | Med | parakram (PM) → Prixa | ⬜ |
+| Phase B AH-Platform `crm` schema fill blocks Track 2 | Med | Med | parakram → AH-Platform | ⬜ |
+| Decision-trace volume curve exceeds Postgres ceiling pre-Phase D | Low | Low | engineering | ⬜ (Phase D gate G7) |
+
+---
+
+## How this doc evolves
+
+- Engineers update task status (📋 → ⬜ → 🔄 → ✅) and commit. Commit message references task ID(s) closed.
+- New tasks discovered during a phase get added with appropriate prefix (`A-`, `B-`, etc.).
+- Tasks that turn out to belong to a different phase get migrated (with note in commit message).
+- At phase exit, the phase summary above gets updated; details stay in this doc.
+- **Decisions** live in [[services/plans/aria-as-brain/product/decisions|product/decisions.md]] — not here. Append to that doc when implementation surfaces a decision.
+
+## References
+
+- [[services/plans/aria-as-brain/product/roadmap|product/roadmap.md]] — phase acceptance criteria
+- [[services/plans/aria-as-brain/product/decisions|product/decisions.md]] — locked decisions
+- [[services/plans/aria-as-brain/engineering/README|engineering/README.md]] — where to start

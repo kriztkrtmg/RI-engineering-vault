@@ -5,9 +5,9 @@ date: 2026-05-12
 owner: parakram
 tags: [aria, canonical, field-mapping, salesforce, vrna]
 companion_to:
-  - "[[services/plans/aria-as-brain/canonical-schema-v0]]"
-  - "[[services/plans/aria-as-brain/field-mapping-vrna-policy]]"
-  - "[[services/plans/aria-as-brain/field-mapping-vrna-account]]"
+  - "[[services/plans/aria-as-brain/engineering/canonical-store]]"
+  - "[[services/plans/aria-as-brain/engineering/field-mappings/vrna-policy]]"
+  - "[[services/plans/aria-as-brain/engineering/field-mappings/vrna-account]]"
 ---
 
 # VRNA field mapping — other objects
