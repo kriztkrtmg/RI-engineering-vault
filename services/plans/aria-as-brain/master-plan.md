@@ -20,6 +20,9 @@ related_adrs:
 related_proposals:
   - "[[services/plans/aria-as-brain/engineering-meeting-tech-proposal]]"
   - "[[services/plans/aria-as-brain/three-wire-implementation-plan]]"
+execution_tracking:
+  - "[[services/plans/aria-as-brain/execution-backlog]]"
+  - "[[services/plans/aria-as-brain/phase-0-pre-flight]]"
 related_services:
   - "[[services/aria]]"
   - "[[services/agencyheight-platform]]"
@@ -40,6 +43,7 @@ predecessor_adrs:
 > **Phase A pre-flight ADRs (proposed 2026-05-17):** [[adrs/aria-as-brain/adr-017-canonical-schema-namespace|ADR-017 schema namespace]] · [[adrs/aria-as-brain/adr-018-wire-schema-family|ADR-018 wire family]] · [[adrs/aria-as-brain/adr-019-endorsement-event-wire-schema|ADR-019 endorsement-event]] · [[adrs/aria-as-brain/adr-020-claim-event-wire-schema|ADR-020 claim-event]]
 > **Pilot scoping (proposed 2026-05-18):** [[adrs/aria-as-brain/adr-021-phase-a-pilot-scope-and-renegade-wholesaler-model|ADR-021 Phase A SF-only + Renegade-wholesaler model]] — narrows Phase A to SF-only; AH integration deferred to Phase B (3 aggregates) ; revises ADR-013
 > **Planning artifacts:** [[services/plans/aria-as-brain/engineering-meeting-tech-proposal]] · [[services/plans/aria-as-brain/three-wire-implementation-plan]]
+> **Execution tracking:** [[services/plans/aria-as-brain/execution-backlog|master backlog]] · [[services/plans/aria-as-brain/phase-0-pre-flight|Phase 0 pre-flight checklist]]
 
 
 
