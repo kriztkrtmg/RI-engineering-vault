@@ -12,6 +12,8 @@ Single source of truth for "what's next, who owns it, what's done" across the fu
 
 **Commit pattern:** `<type>(aria-as-brain): [P0-NNN | A-NNN] description`. Single task ID per commit when possible.
 
+**Branching model (locked 2026-05-19, decisions.md §P4):** All ARIA-as-Brain work commits directly to the long-lived `develop` branch in `renegade-org/aria`. No per-task PRs. CI runs on every push to `develop`. One consolidated PR `develop → main` lands after Phase A validation completes. Parallel agent batches may use short-lived worktrees but their commits merge into `develop` without ceremony (cherry-pick or fast-forward, no review on develop).
+
 ---
 
 ## Phase index
@@ -109,11 +111,11 @@ Phase A coding (sprint A-1) can begin when:
 
 - ✅ Engineering meeting held, P0-001 → P0-009 ratified (done 2026-05-18)
 - ✅ SF describes done (P0-010, P0-012 — done 2026-05-18)
-- ✅ Claims field mapping fixed (P0-011 — PR #7)
+- ✅ Claims field mapping fixed (P0-011 — merged to `develop` via PR #7)
 - ✅ Endorsement state picklist mapped (P0-013 — done 2026-05-18)
-- 🔄 `aria/libs/renegade-domain/` scaffolded (P0-019 ✅ PR #6, **awaiting review**); `policy-submission/v1` migration pending (P0-020)
-- 🔄 First canonical migration ready (P0-025 ✅ PR #6, **awaiting review**)
-- 🔄 Three new Go service scaffolds (P0-022/023/024 ✅ PR #7, **awaiting review**)
+- ✅ `aria/libs/renegade-domain/` scaffolded (P0-019 — merged to `develop` via PR #6); `policy-submission/v1` migration pending (P0-020)
+- ✅ First canonical migration ready (P0-025 — merged to `develop` via PR #6)
+- ✅ Three new Go service scaffolds (P0-022/023/024 — merged to `develop` via PR #7)
 - ⬜ Phase A staffing confirmed (P0-032)
 - ⬜ Sprint cadence + tracking established (P0-029, P0-033)
 

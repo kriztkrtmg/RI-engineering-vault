@@ -24,14 +24,21 @@ updated: 2026-05-19
 | E. PM governance (P0-028..033) | 0 | 6 | ⬜ 0% | P0-032 + P0-033 are |
 | F. Wire-schema ADR finalization (P0-034..038) | 0 | 5 | ⬜ 0% | no (Phase A coding parallel) |
 
-## Open PRs awaiting review
+## Branching model (locked 2026-05-19, decisions.md §P4)
 
-| PR | Branch | Tasks | Status | Reviewer |
-|---|---|---|---|---|
-| [#6](https://github.com/renegade-org/aria/pull/6) | `aria-as-brain/phase-0-scaffold` | P0-019 + P0-025 + SF read-only guard + canonical migrate target | CI green; awaits review | `@renegade-org/renegade-system` |
-| [#7](https://github.com/renegade-org/aria/pull/7) | `aria-as-brain/phase-0-batch-2` | P0-011 + P0-022 + P0-023 + P0-024 | CI pending | `@renegade-org/renegade-system` |
+- All ARIA-as-Brain work commits directly to the long-lived `develop` branch in `renegade-org/aria`.
+- No per-task PR overhead. CI runs on every push to `develop`.
+- One consolidated PR `develop → main` lands after Phase A validation completes.
+- Deploy workflows still trigger from `main` only — `develop` is for testing/validation.
 
-Both PRs are additive-only and independent of each other.
+## Merged into develop (2026-05-19)
+
+| Original PR | Tasks | Merged |
+|---|---|---|
+| #6 → develop | P0-019 + P0-025 + SF read-only guard + canonical migrate target | ✅ 2026-05-19 |
+| #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
+
+`develop` is now 9 commits ahead of main, all Phase 0 substrate work consolidated.
 
 ---
 

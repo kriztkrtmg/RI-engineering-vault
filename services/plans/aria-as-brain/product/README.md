@@ -45,16 +45,17 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 | Engineering meeting (nine ratifications, P0-001..009) | ✅ done 2026-05-18 |
 | SF describes — claims + endorsement (P0-010, P0-012) | ✅ done 2026-05-18 |
 | Wire-schema enum mappings locked (P0-013) | ✅ done 2026-05-18 |
-| Claims field-mapping fix (P0-011) | ✅ done 2026-05-19 (PR #7 awaiting review) |
-| `renegade-domain` module scaffold (P0-019) | ✅ done 2026-05-18 (PR #6 awaiting review) |
-| Canonical migration `000_create_schemas.sql` (P0-025) | ✅ done 2026-05-18 (PR #6 awaiting review) |
-| 3 Go service scaffolds (P0-022/023/024) | ✅ done 2026-05-19 (PR #7 awaiting review) |
-| SF read-only contract codified | ✅ done 2026-05-18 (PR #6) |
+| Claims field-mapping fix (P0-011) | ✅ done 2026-05-19 (merged to `develop`) |
+| `renegade-domain` module scaffold (P0-019) | ✅ done 2026-05-18 (merged to `develop`) |
+| Canonical migration `000_create_schemas.sql` (P0-025) | ✅ done 2026-05-18 (merged to `develop`) |
+| 3 Go service scaffolds (P0-022/023/024) | ✅ done 2026-05-19 (merged to `develop`) |
+| SF read-only contract codified | ✅ done 2026-05-18 (merged to `develop`) |
+| Branching model — `develop` as integration branch | ✅ done 2026-05-19 (decisions.md §P4) |
 | Phase A staffing (P0-032) | 🔴 open (biggest risk) |
 | PM governance — sprint cadence + commit discipline | 🔴 open (P0-029, P0-033) |
 | Phase A coding kickoff | scheduled 2026-06-02 |
 
-**Open PRs awaiting review:** [aria PR #6](https://github.com/renegade-org/aria/pull/6) + [aria PR #7](https://github.com/renegade-org/aria/pull/7). Detail: [[services/plans/aria-as-brain/product/checklist|checklist.md]].
+**Active integration branch:** `develop` in `renegade-org/aria` (9 commits ahead of main). All ARIA-as-Brain work commits directly here. One consolidated PR `develop → main` lands after Phase A validation. See [[services/plans/aria-as-brain/product/checklist|checklist.md]].
 
 ## Where this folder ends and engineering begins
 
