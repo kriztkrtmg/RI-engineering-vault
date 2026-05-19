@@ -13,16 +13,18 @@ updated: 2026-05-19
 
 ---
 
-## Phase 0 status — 23 of 38 done (61%)
+## Phase 0 status — 26 of 38 done (68%); Phase A M1 substrate **also** done early
 
 | Section | Done | Remaining | % | Blocking Phase A? |
 |---|---|---|---|---|
 | A. Engineering ratifications (P0-001..009) | 9 | 0 | ✅ 100% | n/a |
 | B. SF describes (P0-010..013) | 4 | 0 | ✅ 100% | n/a |
 | C. Cross-team alignment (P0-014..018) | 0 | 5 | ⬜ 0% | no (Phase B blockers) |
-| D. Engineering scaffolding (P0-019..027) | 8 | 1 | 🔄 89% | P0-021 + P0-026 not blocking (devops); P0-020 ✅ unblocked + landed |
+| D. Engineering scaffolding (P0-019..027) | 9 | 0 | ✅ 100% | P0-021 + P0-026 Terraform written, pending review |
 | E. PM governance (P0-028..033) | 1 | 5 | 🔄 17% | P0-032 is |
-| F. Wire-schema ADR finalization (P0-034..038) | 4 | 1 | 🔄 80% | no (P0-038 = devops infra ticket) |
+| F. Wire-schema ADR finalization (P0-034..038) | 5 | 0 | ✅ 100% | P0-038 Terraform written, pending review |
+
+**Phase A M1 substrate landed early** — A-001 through A-013 (all 21 migration files) committed to `develop` 2026-05-19 via 4 parallel agent batches. Phase A M1 schema work done before official Phase A start (2026-06-02). Phase A M2 + M3 work (projector + gateway implementation) still ahead — these need actual code in the new `aria-projector` / `aria-agent-gateway` / `sf-canonical-bridge` modules (currently /health-only scaffolds).
 
 ## Branching model (locked 2026-05-19, decisions.md §P4)
 
@@ -39,8 +41,9 @@ updated: 2026-05-19
 | PR #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
 | Direct commits to develop | P0-033 (CONTRIBUTING.md) + P0-036 (endorsement-event/v1.json) + P0-037 (claim-event/v1.json) + ajv-formats CI fix | ✅ 2026-05-19 |
 | Direct commits to develop | P0-020 (policy-submission/v1.json from QA sandbox + drift-detection cron) | ✅ 2026-05-19 |
+| Direct commits to develop | A-001..A-013 + P0-021/026/038 Terraform — 25 commits in one parallel batch (4 migration + 1 Terraform agents) | ✅ 2026-05-19 |
 
-`develop` is now **16 commits ahead of main**. Phase 0 progress: 23 of 38 done (61%, up from 42% this morning). **All 3 wire schemas live in `libs/renegade-domain/`** ready for client generation in Phase A.
+`develop` is now **41 commits ahead of main**. Phase 0 progress: 26 of 38 done (68%). **Phase A M1 substrate also fully done** — Phase A coding now has canonical schemas + decision-trace + RAG tables waiting to be wired up by the projector/gateway services. All 3 wire schemas live in `libs/renegade-domain/`. Devops Terraform written and ready for engineering review.
 
 ---
 

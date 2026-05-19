@@ -74,12 +74,12 @@ All ratified at engineering meeting:
 |---|---|---|---|---|
 | **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (merged to `develop`) | yes |
 | **P0-020** | Pull `policy-submission/v1` schema from SF QA sandbox StaticResource `Submission_API_Docs` into `aria/libs/renegade-domain/schemas/policy-submission/v1.json` + daily drift-detection CI cron | architectural lead + python-dev | ✅ done 2026-05-19 (merged to `develop` — 2009 lines, Draft 2020-12, 25 `$defs` inlined; full OpenAPI source preserved at `v1.openapi.yaml`; drift-detection cron at 13:00 UTC daily; ajv-formats validated) | no |
-| **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
+| **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | 🔄 Terraform written (merged to `develop`); pending engineering review + apply (`aws_glue_registry` + `aws_glue_schema` resources in `infra/terraform/glue_schema_registry.tf`) | no |
 | **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ✅ done (PR #7 — commit `5eb9b3a`; /health on :8080) | no (Phase A M2 deliverable) |
 | **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ✅ done (PR #7 — commit `08b06fb`; /health on :8082) | no (Phase A M2) |
 | **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module (Go, SF Pub/Sub gRPC + Bulk API; read-only) | go-dev | ✅ done (PR #7 — commit `773961c`; /health on :8083; SF read-only contract in README) | no (Phase A M2) |
 | **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ✅ done (PR #6) | yes |
-| **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | ⬜ | no |
+| **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | 🔄 Terraform written (merged to `develop`); pending engineering review + apply (`infra/terraform/msk_topics.tf` — 12 topics × 12 partitions × 7d retention via `Mongey/kafka` provider; IAM produce/consume policies in `aria_as_brain_iam.tf`) | no |
 | **P0-027** | Postgres roles `aria_canonical_reader` / `aria_agent_writer` / `aria_compliance_reader` / `aria_projector` created | postgres-dev | ✅ done (folded into P0-025; created in `000_create_schemas.sql`) | no |
 
 ### E. PM / project governance
@@ -103,7 +103,7 @@ After P0-010/012 SF describes complete, finalize the two greenfield schemas:
 | **P0-035** | Finalize `claim-event/v1` — confirm FNOL-only scope; verify `phase12_placeholder` namespace | architectural lead | ✅ done (folded into P0-037 — FNOL-only scope confirmed; `phase12_placeholder` carries raw SF status for future lifecycle promotion) |
 | **P0-036** | Commit `schemas/endorsement-event/v1.json` to `renegade-domain` | architectural lead | ✅ done (merged to `develop` — 138 lines, ajv-validated, `lifecycle_state` enum `requested\|applied`; positive + negative samples verified) |
 | **P0-037** | Commit `schemas/claim-event/v1.json` to `renegade-domain` | architectural lead | ✅ done (merged to `develop` — 147 lines, ajv-validated, FNOL-only `lifecycle_state`, `phase12_placeholder` namespace; positive + negative samples verified) |
-| **P0-038** | Register both new schemas in AWS Glue Schema Registry | devops | ⬜ (awaits ops infra ticket) |
+| **P0-038** | Register `endorsement-event/v1` + `claim-event/v1` in AWS Glue Schema Registry | devops | 🔄 Terraform written (merged to `develop`); pending engineering review + apply (`aws_glue_schema.endorsement_event_v1` + `claim_event_v1` in `infra/terraform/glue_schema_registry.tf`) |
 
 ### Phase 0 exit criteria
 
@@ -114,6 +114,8 @@ Phase A coding (sprint A-1) can begin when:
 - ✅ Claims field mapping fixed (P0-011 — merged to `develop` via PR #7)
 - ✅ Endorsement state picklist mapped (P0-013 — done 2026-05-18)
 - ✅ `aria/libs/renegade-domain/` scaffolded with **all 3 wire schemas committed** (P0-019 + P0-020 + P0-036 + P0-037 — merged to `develop`); SF→repo drift-detection cron live
+- ✅ **Phase A canonical substrate fully landed early** (A-001..A-013 — 21 migration files; `canonical.*` + `agent.*` + `rag.*` tables; all bi-temporal + history + partitioned where needed; merged to `develop`). Phase A M1 schema work done **before staffing arrives** thanks to parallel agent batches.
+- ✅ Devops infra written as Terraform for engineering review (P0-021/026/038): `infra/terraform/{glue_schema_registry,msk_topics,aria_as_brain_iam}.tf` plus IAM policies for projector/bridge/gateway services. Pending review + apply.
 - ✅ First canonical migration ready (P0-025 — merged to `develop` via PR #6)
 - ✅ Three new Go service scaffolds (P0-022/023/024 — merged to `develop` via PR #7)
 - ⬜ Phase A staffing confirmed (P0-032)
@@ -133,19 +135,19 @@ Items in section C (cross-team alignment) are tracked but don't block Phase A co
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-001** | Create `canonical` / `agent` / `rag` schemas in Postgres (`000_create_schemas.sql`) + role grants | postgres-dev | 📋 |
-| **A-002** | Land `canonical.policy` + `canonical.policy_history` (DDL + indexes) | postgres-dev | 📋 |
-| **A-003** | Land `canonical.account` + history (`account_kind` discriminator; `business_attrs JSONB`) | postgres-dev | 📋 |
-| **A-004** | Land `canonical.contact` + history (`role ENUM`, `is_primary BOOLEAN`) | postgres-dev | 📋 |
-| **A-005** | Land `canonical.party` + history (identity bootstrap target) | postgres-dev | 📋 |
-| **A-006** | Land `canonical.quote` + history | postgres-dev | 📋 |
-| **A-007** | Land `canonical.coverage` + history | postgres-dev | 📋 |
-| **A-008** | Land `canonical.submission` + history | postgres-dev | 📋 |
-| **A-009** | Land `canonical.endorsement` + history (empty Phase A; populated Phase B) | postgres-dev | 📋 |
-| **A-010** | Land `canonical.claim` + history (8 records smoke test) | postgres-dev | 📋 |
-| **A-011** | Land `canonical.driver`, `canonical.asset` (vehicle + dwelling), `canonical.location` | postgres-dev | 📋 |
-| **A-012** | Land `agent.decision`, `.action_proposal`, `.action_outcome`, `.eval_run` (Phase A skeleton) | postgres-dev | 📋 |
-| **A-013** | Land `rag.embedding` + first per-(model, dim) physical index matching existing policy_embeddings | postgres-dev | 📋 |
+| **A-001** | Create `canonical` / `agent` / `rag` schemas in Postgres (`000_create_schemas.sql`) + role grants | postgres-dev | ✅ done (folded into P0-025; merged to `develop`) |
+| **A-002** | Land `canonical.policy` + `canonical.policy_history` (DDL + indexes) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; bi-temporal head + history; Radar partial index preserved) |
+| **A-003** | Land `canonical.account` + history (`account_kind` discriminator; `business_attrs JSONB`) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`) |
+| **A-004** | Land `canonical.contact` + history (`role ENUM`, `is_primary BOOLEAN`) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`) |
+| **A-005** | Land `canonical.party` + history (identity bootstrap target) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; `wholesaler_id` default `'shared'` per pilot-scope) |
+| **A-006** | Land `canonical.quote` + history | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; status enum bound\|quoted\|failed) |
+| **A-007** | Land `canonical.coverage` + history | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; coverage_type free-text per 60+ LOB-specific values) |
+| **A-008** | Land `canonical.submission` + history | postgres-dev | ✅ done 2026-05-19 (merged to `develop`) |
+| **A-009** | Land `canonical.endorsement` + history (empty Phase A; populated Phase B) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; lifecycle_state enum requested\|applied per SD1) |
+| **A-010** | Land `canonical.claim` + history (8 records smoke test) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; FNOL-only lifecycle_state; raw SF status preserved) |
+| **A-011** | Land `canonical.driver`, `canonical.asset` (vehicle + dwelling), `canonical.location` | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; license_number hashed not plaintext) |
+| **A-012** | Land `agent.decision`, `.action_proposal`, `.action_outcome`, `.eval_run` + `.gateway_access_log` + `.decision_read_log` (Phase A skeleton) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`; 5 partitioned tables with 3 monthly partitions each for Phase A window; `eval_run` non-partitioned) |
+| **A-013** | Land `rag.embedding` + first per-(purpose, model, dim) physical index `rag.embedding_policy_v1` (1536d HNSW) | postgres-dev | ✅ done 2026-05-19 (merged to `develop`) |
 
 ### A.2 SF ingestion (M1–M2)
 

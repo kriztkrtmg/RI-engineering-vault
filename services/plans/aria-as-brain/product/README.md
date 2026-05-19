@@ -53,9 +53,11 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 | Branching model — `develop` as integration branch | ✅ done 2026-05-19 (decisions.md §P4) |
 | Wire schemas — **all 3 live** (`policy-submission/v1` + `endorsement-event/v1` + `claim-event/v1`) | ✅ done 2026-05-19 (P0-020 + P0-036 + P0-037; SF→repo drift cron live) |
 | CONTRIBUTING.md (commit-message + branching discipline) | ✅ done 2026-05-19 (P0-033) |
-| Phase A staffing (P0-032) | 🔴 open (biggest risk) |
+| **Phase A M1 canonical substrate** — `canonical.*` (13 aggregates) + `agent.*` (decision-trace) + `rag.*` (embedding indexes) | ✅ done 2026-05-19 EARLY (A-001..A-013; 21 migration files; merged to `develop`) |
+| Devops Terraform — Glue Schema Registry + MSK topics + IAM policies | ✅ written 2026-05-19 (P0-021/026/038; merged to `develop`; pending engineering review + apply) |
+| Phase A staffing (P0-032) | 🔴 open (biggest risk; less critical given substrate work landed via Claude) |
 | PM governance — sprint cadence | 🔴 open (P0-029) |
-| Phase A coding kickoff | scheduled 2026-06-02 |
+| Phase A coding kickoff | scheduled 2026-06-02 — substrate already in place |
 
 **Active integration branch:** `develop` in `renegade-org/aria` (9 commits ahead of main). All ARIA-as-Brain work commits directly here. One consolidated PR `develop → main` lands after Phase A validation. See [[services/plans/aria-as-brain/product/checklist|checklist.md]].
 
