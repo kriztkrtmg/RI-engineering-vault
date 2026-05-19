@@ -13,16 +13,16 @@ updated: 2026-05-19
 
 ---
 
-## Phase 0 status — 16 of 38 done (42%)
+## Phase 0 status — 22 of 38 done (58%)
 
 | Section | Done | Remaining | % | Blocking Phase A? |
 |---|---|---|---|---|
 | A. Engineering ratifications (P0-001..009) | 9 | 0 | ✅ 100% | n/a |
 | B. SF describes (P0-010..013) | 4 | 0 | ✅ 100% | n/a |
 | C. Cross-team alignment (P0-014..018) | 0 | 5 | ⬜ 0% | no (Phase B blockers) |
-| D. Engineering scaffolding (P0-019..027) | 7 | 2 | 🔄 78% | P0-021 + P0-026 not blocking |
-| E. PM governance (P0-028..033) | 0 | 6 | ⬜ 0% | P0-032 + P0-033 are |
-| F. Wire-schema ADR finalization (P0-034..038) | 0 | 5 | ⬜ 0% | no (Phase A coding parallel) |
+| D. Engineering scaffolding (P0-019..027) | 7 | 2 | 🔄 78% | P0-021 + P0-026 not blocking; P0-020 ⛔ blocked on QA sandbox SF creds |
+| E. PM governance (P0-028..033) | 1 | 5 | 🔄 17% | P0-032 is |
+| F. Wire-schema ADR finalization (P0-034..038) | 4 | 1 | 🔄 80% | no (P0-038 = devops infra ticket) |
 
 ## Branching model (locked 2026-05-19, decisions.md §P4)
 
@@ -31,14 +31,15 @@ updated: 2026-05-19
 - One consolidated PR `develop → main` lands after Phase A validation completes.
 - Deploy workflows still trigger from `main` only — `develop` is for testing/validation.
 
-## Merged into develop (2026-05-19)
+## Landed on develop (2026-05-19)
 
-| Original PR | Tasks | Merged |
+| Batch | Tasks | Landed |
 |---|---|---|
-| #6 → develop | P0-019 + P0-025 + SF read-only guard + canonical migrate target | ✅ 2026-05-19 |
-| #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
+| PR #6 → develop | P0-019 + P0-025 + SF read-only guard + canonical migrate target | ✅ 2026-05-19 |
+| PR #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
+| Direct commits to develop | P0-033 (CONTRIBUTING.md) + P0-036 (endorsement-event/v1.json) + P0-037 (claim-event/v1.json) + ajv-formats CI fix | ✅ 2026-05-19 |
 
-`develop` is now 9 commits ahead of main, all Phase 0 substrate work consolidated.
+`develop` is now **14 commits ahead of main**. Phase 0 progress: 22 of 38 done (58%, up from 42% earlier today).
 
 ---
 
@@ -46,10 +47,11 @@ updated: 2026-05-19
 
 ### Critical-path (blocks Phase A start 2026-06-02)
 
-- [ ] **P0-032** — Confirm Phase A staffing: 3 engineers + 1 contractor secured by 2026-06-01. Currently: ARIA team capacity is 1–2. **This is the biggest non-engineering risk.**
+- [ ] **P0-032** — Confirm Phase A staffing posture under the **in-house Claude-powered model** (decisions.md §P5 if added, project memory `project_aria_as_brain_workflow.md`). Engineer review capacity needs to be planned even if Claude is doing most of the writing — at minimum 1 senior eng available for review + 1 PM (parakram). **This is the biggest non-engineering risk.**
 - [ ] **P0-029** — Sprint cadence locked (2-week sprints; planning Mon, review Fri, retro end-of-sprint).
-- [ ] **P0-033** — Commit-message discipline doc published (pattern `<type>(aria-as-brain): [P0-NNN | A-NNN] description` — already in use on PRs #6 and #7; needs a short README).
-- [ ] Review + approve PR #6 (or delegate to another `@renegade-org/renegade-system` member). PR #6 must merge before PR #7 if I want one clean main history; both can merge independently if I'm OK with two distinct slices.
+- [ ] **P0-020 unblock** — Add QA sandbox SF creds to aria repo `.env` so the policy-submission/v1 schema pull workflow can complete (currently blocked — schema lives in `renegadeinsurancellc--qastageb` sandbox, not production org).
+- [x] ~~P0-033 — Commit-message discipline doc published~~ ✅ done 2026-05-19 (`CONTRIBUTING.md`)
+- [x] ~~Review + approve PR #6 / PR #7~~ ✅ both merged into `develop` 2026-05-19
 
 ### Not-blocking, but worth resolving in Phase 0
 

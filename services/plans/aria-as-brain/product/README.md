@@ -51,8 +51,11 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 | 3 Go service scaffolds (P0-022/023/024) | ✅ done 2026-05-19 (merged to `develop`) |
 | SF read-only contract codified | ✅ done 2026-05-18 (merged to `develop`) |
 | Branching model — `develop` as integration branch | ✅ done 2026-05-19 (decisions.md §P4) |
+| Wire schemas — `endorsement-event/v1` + `claim-event/v1` | ✅ done 2026-05-19 (P0-036 + P0-037) |
+| CONTRIBUTING.md (commit-message + branching discipline) | ✅ done 2026-05-19 (P0-033) |
+| `policy-submission/v1` schema pull (P0-020) | ⛔ blocked — needs QA sandbox SF creds in `.env` |
 | Phase A staffing (P0-032) | 🔴 open (biggest risk) |
-| PM governance — sprint cadence + commit discipline | 🔴 open (P0-029, P0-033) |
+| PM governance — sprint cadence | 🔴 open (P0-029) |
 | Phase A coding kickoff | scheduled 2026-06-02 |
 
 **Active integration branch:** `develop` in `renegade-org/aria` (9 commits ahead of main). All ARIA-as-Brain work commits directly here. One consolidated PR `develop → main` lands after Phase A validation. See [[services/plans/aria-as-brain/product/checklist|checklist.md]].

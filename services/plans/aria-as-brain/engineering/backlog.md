@@ -72,8 +72,8 @@ All ratified at engineering meeting:
 
 | ID | Item | Owner | Status | Blocking Phase A? |
 |---|---|---|---|---|
-| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (PR #6) | yes |
-| **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no |
+| **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (merged to `develop`) | yes |
+| **P0-020** | Pull `policy-submission/v1` schema from SF QA sandbox StaticResource `Submission_API_Docs` into `aria/libs/renegade-domain/schemas/policy-submission/v1.json` + daily drift-detection CI cron | architectural lead + python-dev | ⛔ blocked — needs QA sandbox SF creds added to aria repo `.env` (current `.env` only has production org creds; schema lives in `renegadeinsurancellc--qastageb` sandbox). Two options: add `SF_INSTANCE_URL_QA` / `SF_CLIENT_ID_QA` / `SF_CLIENT_SECRET_QA` env vars OR manually download StaticResource body and hand to integrator. | no |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
 | **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ✅ done (PR #7 — commit `5eb9b3a`; /health on :8080) | no (Phase A M2 deliverable) |
 | **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ✅ done (PR #7 — commit `08b06fb`; /health on :8082) | no (Phase A M2) |
@@ -91,7 +91,7 @@ All ratified at engineering meeting:
 | **P0-030** | Establish weekly engineering sync | parakram (PM) | ⬜ |
 | **P0-031** | Establish bi-weekly architecture review | architectural lead | ⬜ |
 | **P0-032** | Confirm Phase A staffing (3 eng + 1 contractor by 2026-06-01) | parakram + engineering management | ⬜ (blocking Phase A start) |
-| **P0-033** | Commit-message discipline documented | parakram (PM) | ⬜ |
+| **P0-033** | Commit-message discipline documented | parakram (PM) | ✅ done (merged to `develop` — `CONTRIBUTING.md` at repo root, 122 lines, codifies branching model + commit pattern + critical rules + how-to-start) |
 
 ### F. Wire-schema ADR finalization (post-engineering-meeting)
 
@@ -99,11 +99,11 @@ After P0-010/012 SF describes complete, finalize the two greenfield schemas:
 
 | ID | Item | Owner | Status |
 |---|---|---|---|
-| **P0-034** | Finalize `endorsement-event/v1` — fill picklist→enum mapping from P0-013 | architectural lead | ⬜ |
-| **P0-035** | Finalize `claim-event/v1` — confirm FNOL-only scope; verify `phase12_placeholder` namespace | architectural lead | ⬜ |
-| **P0-036** | Commit `schemas/endorsement-event/v1.json` to `renegade-domain` | architectural lead | ⬜ |
-| **P0-037** | Commit `schemas/claim-event/v1.json` to `renegade-domain` | architectural lead | ⬜ |
-| **P0-038** | Register both new schemas in AWS Glue Schema Registry | devops | ⬜ |
+| **P0-034** | Finalize `endorsement-event/v1` — fill picklist→enum mapping from P0-013 | architectural lead | ✅ done (folded into P0-036 — enums locked in `decisions.md §SD1, §SD2`; schema reflects them) |
+| **P0-035** | Finalize `claim-event/v1` — confirm FNOL-only scope; verify `phase12_placeholder` namespace | architectural lead | ✅ done (folded into P0-037 — FNOL-only scope confirmed; `phase12_placeholder` carries raw SF status for future lifecycle promotion) |
+| **P0-036** | Commit `schemas/endorsement-event/v1.json` to `renegade-domain` | architectural lead | ✅ done (merged to `develop` — 138 lines, ajv-validated, `lifecycle_state` enum `requested\|applied`; positive + negative samples verified) |
+| **P0-037** | Commit `schemas/claim-event/v1.json` to `renegade-domain` | architectural lead | ✅ done (merged to `develop` — 147 lines, ajv-validated, FNOL-only `lifecycle_state`, `phase12_placeholder` namespace; positive + negative samples verified) |
+| **P0-038** | Register both new schemas in AWS Glue Schema Registry | devops | ⬜ (awaits ops infra ticket) |
 
 ### Phase 0 exit criteria
 
@@ -113,7 +113,7 @@ Phase A coding (sprint A-1) can begin when:
 - ✅ SF describes done (P0-010, P0-012 — done 2026-05-18)
 - ✅ Claims field mapping fixed (P0-011 — merged to `develop` via PR #7)
 - ✅ Endorsement state picklist mapped (P0-013 — done 2026-05-18)
-- ✅ `aria/libs/renegade-domain/` scaffolded (P0-019 — merged to `develop` via PR #6); `policy-submission/v1` migration pending (P0-020)
+- ✅ `aria/libs/renegade-domain/` scaffolded with 2 of 3 wire schemas committed (P0-019 + P0-036 + P0-037 — merged to `develop`); `policy-submission/v1` pull (P0-020) blocked on QA sandbox SF creds
 - ✅ First canonical migration ready (P0-025 — merged to `develop` via PR #6)
 - ✅ Three new Go service scaffolds (P0-022/023/024 — merged to `develop` via PR #7)
 - ⬜ Phase A staffing confirmed (P0-032)
