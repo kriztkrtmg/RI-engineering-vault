@@ -73,7 +73,7 @@ All ratified at engineering meeting:
 | ID | Item | Owner | Status | Blocking Phase A? |
 |---|---|---|---|---|
 | **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (merged to `develop`) | yes |
-| **P0-020** | Pull `policy-submission/v1` schema from SF QA sandbox StaticResource `Submission_API_Docs` into `aria/libs/renegade-domain/schemas/policy-submission/v1.json` + daily drift-detection CI cron | architectural lead + python-dev | ⛔ blocked — needs QA sandbox SF creds added to aria repo `.env` (current `.env` only has production org creds; schema lives in `renegadeinsurancellc--qastageb` sandbox). Two options: add `SF_INSTANCE_URL_QA` / `SF_CLIENT_ID_QA` / `SF_CLIENT_SECRET_QA` env vars OR manually download StaticResource body and hand to integrator. | no |
+| **P0-020** | Pull `policy-submission/v1` schema from SF QA sandbox StaticResource `Submission_API_Docs` into `aria/libs/renegade-domain/schemas/policy-submission/v1.json` + daily drift-detection CI cron | architectural lead + python-dev | ✅ done 2026-05-19 (merged to `develop` — 2009 lines, Draft 2020-12, 25 `$defs` inlined; full OpenAPI source preserved at `v1.openapi.yaml`; drift-detection cron at 13:00 UTC daily; ajv-formats validated) | no |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
 | **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ✅ done (PR #7 — commit `5eb9b3a`; /health on :8080) | no (Phase A M2 deliverable) |
 | **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ✅ done (PR #7 — commit `08b06fb`; /health on :8082) | no (Phase A M2) |
@@ -113,7 +113,7 @@ Phase A coding (sprint A-1) can begin when:
 - ✅ SF describes done (P0-010, P0-012 — done 2026-05-18)
 - ✅ Claims field mapping fixed (P0-011 — merged to `develop` via PR #7)
 - ✅ Endorsement state picklist mapped (P0-013 — done 2026-05-18)
-- ✅ `aria/libs/renegade-domain/` scaffolded with 2 of 3 wire schemas committed (P0-019 + P0-036 + P0-037 — merged to `develop`); `policy-submission/v1` pull (P0-020) blocked on QA sandbox SF creds
+- ✅ `aria/libs/renegade-domain/` scaffolded with **all 3 wire schemas committed** (P0-019 + P0-020 + P0-036 + P0-037 — merged to `develop`); SF→repo drift-detection cron live
 - ✅ First canonical migration ready (P0-025 — merged to `develop` via PR #6)
 - ✅ Three new Go service scaffolds (P0-022/023/024 — merged to `develop` via PR #7)
 - ⬜ Phase A staffing confirmed (P0-032)

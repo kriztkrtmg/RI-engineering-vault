@@ -13,14 +13,14 @@ updated: 2026-05-19
 
 ---
 
-## Phase 0 status — 22 of 38 done (58%)
+## Phase 0 status — 23 of 38 done (61%)
 
 | Section | Done | Remaining | % | Blocking Phase A? |
 |---|---|---|---|---|
 | A. Engineering ratifications (P0-001..009) | 9 | 0 | ✅ 100% | n/a |
 | B. SF describes (P0-010..013) | 4 | 0 | ✅ 100% | n/a |
 | C. Cross-team alignment (P0-014..018) | 0 | 5 | ⬜ 0% | no (Phase B blockers) |
-| D. Engineering scaffolding (P0-019..027) | 7 | 2 | 🔄 78% | P0-021 + P0-026 not blocking; P0-020 ⛔ blocked on QA sandbox SF creds |
+| D. Engineering scaffolding (P0-019..027) | 8 | 1 | 🔄 89% | P0-021 + P0-026 not blocking (devops); P0-020 ✅ unblocked + landed |
 | E. PM governance (P0-028..033) | 1 | 5 | 🔄 17% | P0-032 is |
 | F. Wire-schema ADR finalization (P0-034..038) | 4 | 1 | 🔄 80% | no (P0-038 = devops infra ticket) |
 
@@ -38,8 +38,9 @@ updated: 2026-05-19
 | PR #6 → develop | P0-019 + P0-025 + SF read-only guard + canonical migrate target | ✅ 2026-05-19 |
 | PR #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
 | Direct commits to develop | P0-033 (CONTRIBUTING.md) + P0-036 (endorsement-event/v1.json) + P0-037 (claim-event/v1.json) + ajv-formats CI fix | ✅ 2026-05-19 |
+| Direct commits to develop | P0-020 (policy-submission/v1.json from QA sandbox + drift-detection cron) | ✅ 2026-05-19 |
 
-`develop` is now **14 commits ahead of main**. Phase 0 progress: 22 of 38 done (58%, up from 42% earlier today).
+`develop` is now **16 commits ahead of main**. Phase 0 progress: 23 of 38 done (61%, up from 42% this morning). **All 3 wire schemas live in `libs/renegade-domain/`** ready for client generation in Phase A.
 
 ---
 
@@ -49,7 +50,7 @@ updated: 2026-05-19
 
 - [ ] **P0-032** — Confirm Phase A staffing posture under the **in-house Claude-powered model** (decisions.md §P5 if added, project memory `project_aria_as_brain_workflow.md`). Engineer review capacity needs to be planned even if Claude is doing most of the writing — at minimum 1 senior eng available for review + 1 PM (parakram). **This is the biggest non-engineering risk.**
 - [ ] **P0-029** — Sprint cadence locked (2-week sprints; planning Mon, review Fri, retro end-of-sprint).
-- [ ] **P0-020 unblock** — Add QA sandbox SF creds to aria repo `.env` so the policy-submission/v1 schema pull workflow can complete (currently blocked — schema lives in `renegadeinsurancellc--qastageb` sandbox, not production org).
+- [x] ~~P0-020 unblock + pull~~ ✅ done 2026-05-19 — `policy-submission/v1.json` (2009 lines) + OpenAPI source committed; daily drift-detection cron live (`schema-sync.yml`)
 - [x] ~~P0-033 — Commit-message discipline doc published~~ ✅ done 2026-05-19 (`CONTRIBUTING.md`)
 - [x] ~~Review + approve PR #6 / PR #7~~ ✅ both merged into `develop` 2026-05-19
 
