@@ -52,7 +52,7 @@ All ratified at engineering meeting:
 | ID | Item | Owner | Status | Blocking? |
 |---|---|---|---|---|
 | **P0-010** | Run `make sf-describe OBJ=VRNA__Claims__c` in production org | salesforce-dev | ✅ done — output captured in [[services/plans/aria-as-brain/engineering/field-mappings/p0-describes-2026-05-18\|p0-describes-2026-05-18]] | yes (blocks `claim-event/v1` finalization) |
-| **P0-011** | Fix `field_mapping.py:460–471` CLAIM_FIELDS based on P0-010 | python-dev | 🔄 (PR #4 fix confirmed correct — no `VRNA__Amount_Paid__c`; use `VRNA__Total_Amount_Paid__c` + `VRNA__Reserve__c`) | yes |
+| **P0-011** | Fix `field_mapping.py:460–471` CLAIM_FIELDS based on P0-010 | python-dev | ✅ done (PR #7 — commit `34e1148`; 130 tests green) | yes |
 | **P0-012** | Run `make sf-describe OBJ=VRNA__Change_Request_Endorsement__c` | salesforce-dev | ✅ done — see p0-describes-2026-05-18 | yes |
 | **P0-013** | Map VRNA status picklist → `EndorsementState` enum | architectural lead + salesforce-dev | ✅ done — enum **collapsed to `requested \| applied`** (no approved/declined exists in VRNA). Type discriminator filters to `Endorsement \| Change Request \| Audit \| Reinstatement`. See p0-describes-2026-05-18. | yes |
 
@@ -73,9 +73,9 @@ All ratified at engineering meeting:
 | **P0-019** | Scaffold `aria/libs/renegade-domain/` module inside monorepo | architectural lead | ✅ done (PR #6) | yes |
 | **P0-020** | Move `policy-submission/v1` schema into `aria/libs/renegade-domain/schemas/` | architectural lead | ⬜ | no |
 | **P0-021** | Register `policy-submission/v1` in AWS Glue Schema Registry | devops + architectural lead | ⬜ | no |
-| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ⬜ | no (Phase A M2 deliverable) |
-| **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ⬜ | no (Phase A M2) |
-| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module (Go, SF Pub/Sub gRPC + Bulk API; read-only) | go-dev | ⬜ | no (Phase A M2) |
+| **P0-022** | Scaffold `aria/services/aria-agent-gateway/` module (Go, gqlgen) | go-dev | ✅ done (PR #7 — commit `5eb9b3a`; /health on :8080) | no (Phase A M2 deliverable) |
+| **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ✅ done (PR #7 — commit `08b06fb`; /health on :8082) | no (Phase A M2) |
+| **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module (Go, SF Pub/Sub gRPC + Bulk API; read-only) | go-dev | ✅ done (PR #7 — commit `773961c`; /health on :8083; SF read-only contract in README) | no (Phase A M2) |
 | **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ✅ done (PR #6) | yes |
 | **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | ⬜ | no |
 | **P0-027** | Postgres roles `aria_canonical_reader` / `aria_agent_writer` / `aria_compliance_reader` / `aria_projector` created | postgres-dev | ✅ done (folded into P0-025; created in `000_create_schemas.sql`) | no |
@@ -108,11 +108,12 @@ After P0-010/012 SF describes complete, finalize the two greenfield schemas:
 Phase A coding (sprint A-1) can begin when:
 
 - ✅ Engineering meeting held, P0-001 → P0-009 ratified (done 2026-05-18)
-- ⬜ SF describes done (P0-010, P0-012)
-- ⬜ Claims field mapping fixed (P0-011)
-- ⬜ Endorsement state picklist mapped (P0-013)
-- 🔄 `aria/libs/renegade-domain/` scaffolded (P0-019 ✅ PR #6); `policy-submission/v1` migration pending (P0-020)
-- ✅ First canonical migration ready (P0-025 — PR #6)
+- ✅ SF describes done (P0-010, P0-012 — done 2026-05-18)
+- ✅ Claims field mapping fixed (P0-011 — PR #7)
+- ✅ Endorsement state picklist mapped (P0-013 — done 2026-05-18)
+- 🔄 `aria/libs/renegade-domain/` scaffolded (P0-019 ✅ PR #6, **awaiting review**); `policy-submission/v1` migration pending (P0-020)
+- 🔄 First canonical migration ready (P0-025 ✅ PR #6, **awaiting review**)
+- 🔄 Three new Go service scaffolds (P0-022/023/024 ✅ PR #7, **awaiting review**)
 - ⬜ Phase A staffing confirmed (P0-032)
 - ⬜ Sprint cadence + tracking established (P0-029, P0-033)
 

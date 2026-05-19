@@ -10,6 +10,7 @@ This is the PM-hat folder. Everything here is about **what we're building and wh
 
 ## In this folder
 
+- **[[services/plans/aria-as-brain/product/checklist|checklist.md]]** — daily PM checklist: open PRs, my action items, risk dashboard
 - **[[services/plans/aria-as-brain/product/roadmap|roadmap.md]]** — 12-month plan, Phase A → D deliverables, acceptance criteria
 - **[[services/plans/aria-as-brain/product/decisions|decisions.md]]** — consolidated decision log; every locked architectural / scope decision
 
@@ -36,16 +37,24 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 - **Renegade is one of N wholesalers** in the dual-wholesaler model. AH agencies may use other wholesalers. Canonical aggregates carry a `wholesaler_id` discriminator.
 - Phase A wires (`policy-submission/v1`, `endorsement-event/v1`, `claim-event/v1`) project from SF only.
 
-## Current status snapshot
+## Current status snapshot (2026-05-19)
 
 | Track | Status |
 |---|---|
-| Phase 0 pre-flight | active (2 weeks; closes 2026-06-01) |
-| Engineering meeting (eight ratifications) | ✅ done 2026-05-18 |
-| SF describes (claims, endorsement) | ⬜ open (P0-010, P0-012) |
-| `renegade-domain` module scaffold | ⬜ open (P0-019) |
-| Phase A staffing | ⬜ open (P0-032) |
+| Phase 0 pre-flight | 🔄 active (week 2 of 2; closes 2026-06-01) |
+| Engineering meeting (nine ratifications, P0-001..009) | ✅ done 2026-05-18 |
+| SF describes — claims + endorsement (P0-010, P0-012) | ✅ done 2026-05-18 |
+| Wire-schema enum mappings locked (P0-013) | ✅ done 2026-05-18 |
+| Claims field-mapping fix (P0-011) | ✅ done 2026-05-19 (PR #7 awaiting review) |
+| `renegade-domain` module scaffold (P0-019) | ✅ done 2026-05-18 (PR #6 awaiting review) |
+| Canonical migration `000_create_schemas.sql` (P0-025) | ✅ done 2026-05-18 (PR #6 awaiting review) |
+| 3 Go service scaffolds (P0-022/023/024) | ✅ done 2026-05-19 (PR #7 awaiting review) |
+| SF read-only contract codified | ✅ done 2026-05-18 (PR #6) |
+| Phase A staffing (P0-032) | 🔴 open (biggest risk) |
+| PM governance — sprint cadence + commit discipline | 🔴 open (P0-029, P0-033) |
 | Phase A coding kickoff | scheduled 2026-06-02 |
+
+**Open PRs awaiting review:** [aria PR #6](https://github.com/renegade-org/aria/pull/6) + [aria PR #7](https://github.com/renegade-org/aria/pull/7). Detail: [[services/plans/aria-as-brain/product/checklist|checklist.md]].
 
 ## Where this folder ends and engineering begins
 

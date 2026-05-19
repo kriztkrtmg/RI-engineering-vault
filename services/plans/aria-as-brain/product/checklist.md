@@ -1,0 +1,105 @@
+---
+title: ARIA-as-Brain — PM Checklist
+owner: parakram (PM)
+updated: 2026-05-19
+---
+
+# PM Checklist — Phase 0 → Phase A
+
+**One-page status view.** Engineering detail lives in `engineering/backlog.md`; this is the PM-eye-level summary updated each working day.
+
+**Phase 0 window:** 2026-05-18 → 2026-06-01 (2 weeks)
+**Phase A coding starts:** 2026-06-02
+
+---
+
+## Phase 0 status — 16 of 38 done (42%)
+
+| Section | Done | Remaining | % | Blocking Phase A? |
+|---|---|---|---|---|
+| A. Engineering ratifications (P0-001..009) | 9 | 0 | ✅ 100% | n/a |
+| B. SF describes (P0-010..013) | 4 | 0 | ✅ 100% | n/a |
+| C. Cross-team alignment (P0-014..018) | 0 | 5 | ⬜ 0% | no (Phase B blockers) |
+| D. Engineering scaffolding (P0-019..027) | 7 | 2 | 🔄 78% | P0-021 + P0-026 not blocking |
+| E. PM governance (P0-028..033) | 0 | 6 | ⬜ 0% | P0-032 + P0-033 are |
+| F. Wire-schema ADR finalization (P0-034..038) | 0 | 5 | ⬜ 0% | no (Phase A coding parallel) |
+
+## Open PRs awaiting review
+
+| PR | Branch | Tasks | Status | Reviewer |
+|---|---|---|---|---|
+| [#6](https://github.com/renegade-org/aria/pull/6) | `aria-as-brain/phase-0-scaffold` | P0-019 + P0-025 + SF read-only guard + canonical migrate target | CI green; awaits review | `@renegade-org/renegade-system` |
+| [#7](https://github.com/renegade-org/aria/pull/7) | `aria-as-brain/phase-0-batch-2` | P0-011 + P0-022 + P0-023 + P0-024 | CI pending | `@renegade-org/renegade-system` |
+
+Both PRs are additive-only and independent of each other.
+
+---
+
+## My (PM) action items this week
+
+### Critical-path (blocks Phase A start 2026-06-02)
+
+- [ ] **P0-032** — Confirm Phase A staffing: 3 engineers + 1 contractor secured by 2026-06-01. Currently: ARIA team capacity is 1–2. **This is the biggest non-engineering risk.**
+- [ ] **P0-029** — Sprint cadence locked (2-week sprints; planning Mon, review Fri, retro end-of-sprint).
+- [ ] **P0-033** — Commit-message discipline doc published (pattern `<type>(aria-as-brain): [P0-NNN | A-NNN] description` — already in use on PRs #6 and #7; needs a short README).
+- [ ] Review + approve PR #6 (or delegate to another `@renegade-org/renegade-system` member). PR #6 must merge before PR #7 if I want one clean main history; both can merge independently if I'm OK with two distinct slices.
+
+### Not-blocking, but worth resolving in Phase 0
+
+- [ ] **P0-028** — Create GitHub project / Jira epic for ARIA-as-Brain. Mirror the engineering backlog. Decide tool (recommend Jira if already used; GitHub Projects otherwise).
+- [ ] **P0-030** — Establish weekly engineering sync. 30 min, standing agenda: blocked items, decisions needed, next-week priorities.
+- [ ] **P0-031** — Bi-weekly architecture review cadence. ADRs and wire-schema versioning land here.
+
+### Cross-team conversations to initiate (Phase B blockers, not Phase A)
+
+- [ ] **P0-014** — Initiate conversation with core engineering authority about ADR-004 §6 producer-identity clarification under dual-wholesaler model. Target close: Phase B M4.
+- [ ] **P0-015** — Initiate conversation with product + finance about Renegade-wholesale-books-in-SF ratification. Target close: Phase B M4.
+- [ ] **P0-016** — Initiate conversation with architectural lead + AH-Platform team about lead-gen platform design (new service vs SF Lead extension vs fan-out). Target close: Phase B M4.
+- [ ] **P0-017** — Send Prixa-team communication: Phase A timeline, GraphQL surface design, 3-month MCP handoff window.
+- [ ] **P0-018** — Send AH-Platform team communication: Phase A defers AH integration; Phase B uses selective 3-aggregate scope (track 1) + non-Renegade-wholesaled CAP (track 2).
+
+### Engineering-meeting follow-ups (already ratified; track operational state)
+
+- [ ] Coordinate AWS Glue Schema Registry creation (P0-021) for `policy-submission/v1` once PR #6 merges. Devops task; I file the ticket.
+- [ ] Coordinate MSK topic family setup (P0-026) per `canonical-events-v0.md` naming convention. Devops task; I file the ticket.
+
+---
+
+## Locked decisions (for reference)
+
+Full log: [[services/plans/aria-as-brain/product/decisions|decisions.md]]. Highlights:
+
+- **Charter (4 architectural decisions)** — SF hybrid ingestion, events-primary agent surface, 3-wire schema family, Cosmos deprecated
+- **Phase A scope** — Salesforce-only pilot; dual-wholesaler model with `wholesaler_id` discriminator
+- **Repo structure** — ARIA monorepo, multi-module under `aria/services/` + `aria/libs/renegade-domain/` + `aria/migrations/{public,canonical}/`
+- **Tech picks** — AWS MSK + Glue Schema Registry + Postgres + pgvector → Qdrant trigger at Phase C + Postgres-partitioned decision-trace; **all 3 new services in Go**
+- **Salesforce is strictly READ-ONLY** for ARIA — codified in `aria/CLAUDE.md` + runtime guard in `salesforce_sync.py::_request`
+
+---
+
+## Risk dashboard
+
+| Risk | Status | Owner | Notes |
+|---|---|---|---|
+| Phase A staffing not secured by 2026-06-01 | 🔴 open | parakram + engineering management | P0-032 — biggest risk |
+| ADR-004 §6 amendment slow (Phase B M4) | 🟡 watching | core engineering | P0-014 — not blocking Phase A |
+| Wholesale-books-in-SF product+finance slow (Phase B billing) | 🟡 watching | parakram → product + finance | P0-015 — not blocking Phase A |
+| Lead-gen platform design unresolved by Phase B M4 | 🟡 watching | architectural lead + AH | P0-016 — Phase B `canonical.lead` blocker |
+| AH-Platform `crm` schema fill blocks Track 2 (Phase B M6) | 🟡 watching | AH-Platform team | not blocking Phase A |
+| PR review backlog grows past 2-day SLA | 🟢 ok | reviewers | Currently 2 PRs open; need approval |
+| Prixa not ready for Phase B M5 canary | 🟢 ok | parakram → Prixa | P0-017 communication pending |
+
+---
+
+## How this doc evolves
+
+- I update it at the start of each working day (~5 min)
+- "Done" items move from engineering/backlog.md status to here automatically; remaining items stay in engineering/backlog.md as the canonical task store
+- Cross-team conversations get logged with date initiated + expected response
+
+## References
+
+- [[services/plans/aria-as-brain/product/README|product/README.md]] — vision + status snapshot
+- [[services/plans/aria-as-brain/product/roadmap|product/roadmap.md]] — 12-month phases
+- [[services/plans/aria-as-brain/product/decisions|product/decisions.md]] — every locked decision
+- [[services/plans/aria-as-brain/engineering/backlog|engineering/backlog.md]] — full task detail
