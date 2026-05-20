@@ -61,8 +61,9 @@ updated: 2026-05-19
 | Direct commits to develop | A-001..A-013 + P0-021/026/038 Terraform — 25 commits in one parallel batch | ✅ 2026-05-19 |
 | Direct commits to develop | Phase A M2/M3 services — A-014/016/017 + A-019..A-023 + A-025..A-033/038 + A-036/037 — 31 commits in one parallel batch (4 agents: projector + bridge + gateway + go-clients) | ✅ 2026-05-20 |
 | Direct commits to develop | **Phase B M4 + M5 + M6 — 39 commits in one parallel batch** (5 agents: identity+endorsement projector + renewal emitter + RAG indexes + gateway M6 + bridge expansion+Prixa). Closes B-001/002/004/005/006/007/008/009/011/015/016/017/018/019/020. | ✅ 2026-05-20 |
+| Direct commits to develop | **Phase C M7 + M8 + M9 — 38 commits in one parallel batch** (5 agents: command router + time-travel + wire-shape REST + asset completion + claims RAG + eval Phase 7 + MCP canonical mode). Closes C-001/002/003/004/005/006/007/008/009/011/012. | ✅ 2026-05-20 |
 
-`develop` is now **111 commits ahead of main**. Phase 0: 26/38 done. **Phase A M1+M2+M3 + Phase B M4+M5+M6 substantially complete** — canonical store + projector + bridge + gateway + wire-schema clients + identity service + renewal emitter + RAG plurality + decision-trace v1 + Endorsement/Claim GraphQL + SSE topic filter + Prixa demo client all working end-to-end (via in-memory transports). Real MSK adapters land once Terraform applies.
+`develop` is now **151 commits ahead of main**. Phase 0: 26/38 done. **Phase A M1+M2+M3 + Phase B M4+M5+M6 + Phase C M7+M8+M9 substantially complete** — canonical store + projector + bridge + gateway + wire-schema clients + identity service + renewal emitter + RAG plurality (4 indexes) + decision-trace v1 + Endorsement/Claim GraphQL + SSE topic filter + Prixa demo + command router with idempotency + time-travel queries + wire-shape recomposition + asset projection + claims similarity RAG + eval Phase 7 cron + MCP canonical mode all working end-to-end (via in-memory transports). Real MSK adapters land once Terraform applies.
 
 ---
 

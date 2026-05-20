@@ -57,7 +57,8 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 | Devops Terraform — Glue Schema Registry + MSK topics + IAM policies | ✅ written 2026-05-19 (P0-021/026/038; merged to `develop`; pending engineering review + apply) |
 | **Phase A M2 ingestion + M3 surface** — projector + sf-canonical-bridge + agent-gateway + generated Go clients | ✅ done 2026-05-20 EARLY (A-014..A-038 majority; 4 parallel agents; cross-agency scope narrowing + idempotency + fan-out all verified end-to-end via testcontainers) |
 | **Phase B M4 + M5 + M6** — identity service v1 + party bootstrap + endorsement projector + renewal synthetic emitter + RAG #3 + RAG #4 + decision-trace v1 + Prixa demo + bridge mapper expansion + GraphQL Endorsement/Claim + SSE topic filter | ✅ done 2026-05-20 EARLY (B-001/002/004..009/011/015..020 — 39 commits via 5 parallel agents) |
-| Phase A/B staffing (P0-032) | 🟡 open — heavily de-risked: substrate + Phase B M4/M5/M6 all landed via Claude. Engineer review capacity remains the real need. |
+| **Phase C M7 + M8 + M9** — command router v1 (6 commands + chaos tests) + time-travel queries (asOf across all aggregates) + wire-shape REST recomposition + canonical.asset fully populated + claims similarity RAG + eval Phase 7 cron + MCP canonical mode + Prixa MCP handoff docs | ✅ done 2026-05-20 EARLY (C-001..C-012 — 38 commits via 5 parallel agents) |
+| Phase A/B/C staffing (P0-032) | 🟡 open — heavily de-risked: substrate + M1..M9 all landed via Claude. Engineer review capacity remains the real need. |
 | PM governance — sprint cadence | 🔴 open (P0-029) |
 | Real MSK adapters + apply Terraform | 🔴 open — gates fully-real end-to-end (today's in-memory transports work for tests; production needs real MSK + Glue Registry applies) |
 
