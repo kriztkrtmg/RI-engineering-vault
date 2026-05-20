@@ -18,11 +18,13 @@ The full reasoning is in [[adrs/adr-001-adopt-obsidian-vault]].
 
 ---
 
-## Current state (2026-04-28)
+## Current state (2026-05-20)
 
-- **39 service notes** live under `services/` — every active and inactive Renegade service across the `renegade-org`, `Renegade-System`, and `agency-height` orgs is catalogued. See [[services/_index]] for the live Dataview.
+- **41 service notes** live under `services/` — every active and inactive Renegade service across the `renegade-org`, `Renegade-System`, and `agency-height` orgs is catalogued. See [[services/_index]] for the live Dataview. Recent additions: `glassview` (analytics ingestion microservice).
 - **`vault-lookup` (auto)** + **`/renegade:vault-sync`** (explicit) are both shipping in [renegade-claude-plugin](https://github.com/renegade-org/renegade-claude-plugin). Project questions like "what does X do?" auto-consult the vault first; `vault-sync` updates a note from the live repo on demand.
-- **Wider engineering rollout begins 2026-04-29.** If you're reading this on day-1 of onboarding, follow [[00-rollout/onboarding-checklist]].
+- **Wider engineering rollout (started 2026-04-29) is live.** If you're reading this on day-1 of onboarding, follow [[00-rollout/onboarding-checklist]].
+- **ARIA-as-Brain** is the first multi-month program documented end-to-end inside the vault — see [[services/plans/aria-as-brain/README|services/plans/aria-as-brain/]] for the working pattern (split: PM-hat `product/` + engineering-hat `engineering/`, with a consolidated [[services/plans/aria-as-brain/product/decisions|decisions log]] and a single-source-of-truth [[services/plans/aria-as-brain/engineering/backlog|backlog]]). Use this layout for future programs that span multiple phases / repos.
+- New top-level ADRs since the April rollout: [[adrs/adr-011-glassview-analytics-service|ADR-011 glassview analytics service]]. ARIA-as-Brain's own ADRs were consolidated into the engineering folder rather than left as separate `adr-NNN-*.md` files — a deliberate choice for tightly-coupled program docs (see [[services/plans/aria-as-brain/product/decisions|product/decisions §P2]]).
 - Outstanding work (open in [[00-rollout/docs-refresh-2026-04]]): credential-rotation tickets surfaced during the catalog blitz, and the `vault-sync` Phase-3 vault-PR batch.
 
 ---
@@ -110,6 +112,7 @@ Claude reads the repo's docs, compares with `services/<repo>.md`, lists what's m
 | Operational procedure (deploy, recovery, scaling) | `runbooks/<topic>.md` | `templates/runbook.md` |
 | Lightweight decision (tooling, naming, small process tweak) | `decisions/<topic>.md` | none — short note |
 | Team rosters, oncall, ownership map | `people/<team>.md` | none |
+| Multi-month program with its own phasing + ADRs | `services/plans/<program>/{product,engineering}/` | see [[services/plans/aria-as-brain/README\|aria-as-brain]] as a working example |
 
 ### How to write well
 
