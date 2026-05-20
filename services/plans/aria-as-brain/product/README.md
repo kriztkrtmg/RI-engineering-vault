@@ -56,9 +56,10 @@ Underlying CRMs (Salesforce, AgencyHeight-Platform, AgencyHeight-legacy) are abs
 | **Phase A M1 canonical substrate** — `canonical.*` (13 aggregates) + `agent.*` (decision-trace) + `rag.*` (embedding indexes) | ✅ done 2026-05-19 EARLY (A-001..A-013; 21 migration files; merged to `develop`) |
 | Devops Terraform — Glue Schema Registry + MSK topics + IAM policies | ✅ written 2026-05-19 (P0-021/026/038; merged to `develop`; pending engineering review + apply) |
 | **Phase A M2 ingestion + M3 surface** — projector + sf-canonical-bridge + agent-gateway + generated Go clients | ✅ done 2026-05-20 EARLY (A-014..A-038 majority; 4 parallel agents; cross-agency scope narrowing + idempotency + fan-out all verified end-to-end via testcontainers) |
-| Phase A staffing (P0-032) | 🟡 open — less critical now: M1+M2+M3 substrate landed via Claude. Engineer review capacity remains key. |
+| **Phase B M4 + M5 + M6** — identity service v1 + party bootstrap + endorsement projector + renewal synthetic emitter + RAG #3 + RAG #4 + decision-trace v1 + Prixa demo + bridge mapper expansion + GraphQL Endorsement/Claim + SSE topic filter | ✅ done 2026-05-20 EARLY (B-001/002/004..009/011/015..020 — 39 commits via 5 parallel agents) |
+| Phase A/B staffing (P0-032) | 🟡 open — heavily de-risked: substrate + Phase B M4/M5/M6 all landed via Claude. Engineer review capacity remains the real need. |
 | PM governance — sprint cadence | 🔴 open (P0-029) |
-| Phase A coding kickoff | scheduled 2026-06-02 — but substrate + service MVPs already in place; remaining work is real-MSK adapters once Terraform applies |
+| Real MSK adapters + apply Terraform | 🔴 open — gates fully-real end-to-end (today's in-memory transports work for tests; production needs real MSK + Glue Registry applies) |
 
 **Active integration branch:** `develop` in `renegade-org/aria` (9 commits ahead of main). All ARIA-as-Brain work commits directly here. One consolidated PR `develop → main` lands after Phase A validation. See [[services/plans/aria-as-brain/product/checklist|checklist.md]].
 

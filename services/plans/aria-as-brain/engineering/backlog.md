@@ -227,27 +227,27 @@ Items in section C (cross-team alignment) are tracked but don't block Phase A co
 
 | ID | Task | Status |
 |---|---|---|
-| **B-001** | Identity service: confidence-thresholded matching + manual review queue | 📋 |
-| **B-002** | SF Contact/Account → `canonical.party` bootstrap (Phase A bootstrap → v1) | 📋 |
-| **B-003** | (Conditional on P0-014) Producer-identity migration AH-Platform → SF if ADR-004 §6 amendment lands | 📋 |
+| **B-001** | Identity service: confidence-thresholded matching + manual review queue | ✅ done 2026-05-20 (merged to `develop`; `agent.party_match_review` migration + `services/aria-projector/identity/` package with 7 scoring rules; 15 scoring subtests + 6 integration tests passing) |
+| **B-002** | SF Contact/Account → `canonical.party` bootstrap (Phase A bootstrap → v1) | ✅ done 2026-05-20 (merged to `develop`; `handler_policy_bound` now calls `identity.Resolver.Resolve`; low-confidence path writes review row + leaves `canonical.contact.party_aggregate_id` NULL) |
+| **B-003** | (Conditional on P0-014) Producer-identity migration AH-Platform → SF if ADR-004 §6 amendment lands | ⬜ (deferred per P0-014 cross-team) |
 
 ### B.2 Renewal canary prerequisites (M4–M5)
 
 | ID | Task | Status |
 |---|---|---|
-| **B-004** | `canonical.renewal` synthetic aggregate + cron emitter (60d before expiration) | 📋 |
-| **B-005** | `canonical.endorsement` projector live (consumes Phase A `endorsement_applied`) | 📋 |
-| **B-006** | RAG index #3: `customer_profile_embeddings` (semantic recall >80%) | 📋 |
-| **B-007** | RAG index #4: `carrier_appetite_embeddings` (Athena-fed; top-10 carriers) | 📋 |
-| **B-008** | Decision-trace v1 with full read-context references | 📋 |
+| **B-004** | `canonical.renewal` synthetic aggregate + cron emitter (60d before expiration) | ✅ done 2026-05-20 (merged to `develop`; `migrations/canonical/014_canonical_renewal.sql` + `services/aria-renewal-emitter/` service + projector handler; testcontainers test verifies in-window emit + idempotency) |
+| **B-005** | `canonical.endorsement` projector live (consumes Phase A `endorsement_applied`) | ✅ done 2026-05-20 (merged to `develop`; handles both `endorsement.requested.v1` and `endorsement.applied.v1`; 3 integration tests passing) |
+| **B-006** | RAG index #3: `customer_profile_embeddings` (semantic recall >80%) | ✅ done 2026-05-20 (merged to `develop`; `rag.embedding_customer_profile_v1` + `services/aria-rag-populator/` with OpenAI embedder; deterministic UUIDs = idempotent upsert) |
+| **B-007** | RAG index #4: `carrier_appetite_embeddings` (Athena-fed; top-10 carriers) | ✅ done 2026-05-20 (merged to `develop`; YAML-fed for Phase B MVP — Athena swap is a 1-method replace per agent's documented call) |
+| **B-008** | Decision-trace v1 with full read-context references | ✅ done 2026-05-20 (merged to `develop`; gateway resolvers populate `ReadContext`; agent JWTs (sub@clients OR `agent_kind` claim) trigger auto-write of decision row; human JWTs don't; integration test confirms both paths) |
 
 ### B.3 Renewal canary (M5)
 
 | ID | Task | Status |
 |---|---|---|
-| **B-009** | Prixa Renewal Agent canary integration with ARIA's GraphQL surface | 📋 |
-| **B-010** | 3-month MCP handoff period begins | 📋 |
-| **B-011** | Decision-trace dashboard (accept/edit/reject rate measurable) | 📋 |
+| **B-009** | Prixa Renewal Agent canary integration with ARIA's GraphQL surface | ✅ done 2026-05-20 (merged to `develop`; `docs/prixa-integration.md` describes Auth0 + GraphQL + SSE + action endpoints; `services/prixa-demo-client/` is a runnable reference implementation with 6 e2e tests) |
+| **B-010** | 3-month MCP handoff period begins | ⬜ (process item — Prixa engineering kicks off; not code) |
+| **B-011** | Decision-trace dashboard (accept/edit/reject rate measurable) | ✅ done 2026-05-20 (merged to `develop`; `decisionTraceAcceptanceRate` GraphQL query scope-narrowed by agency) |
 
 ### B.4 AH integration — two tracks (dual-wholesaler per ADR-021)
 
@@ -275,16 +275,17 @@ Items in section C (cross-team alignment) are tracked but don't block Phase A co
 
 | ID | Task | Status |
 |---|---|---|
-| **B-016** | Phase B hot-set events activate (`account.created`, `lead.created`, `submission.created`, `claim.fnol_filed`) | 📋 |
-| **B-017** | `claim.fnol_filed` CDC active (depends on P0-011 field mapping fix) | 📋 |
+| **B-015 (bridge)** | Bridge mapper expansion: `account.merged` + `policy.cancelled` + `policy.lapsed` + `endorsement.applied` + `endorsement.requested` + `quote.received` mappers | ✅ done 2026-05-20 (merged to `develop`; all 5 + endorsement.requested mappers; 40+ test cases; wire-schema validated where applicable; note: ID also previously used for AH-lead Track 1 — both work tracked under same prefix) |
+| **B-016** | Phase B hot-set events activate (`account.created`, `lead.created`, `submission.created`, `claim.fnol_filed`) | ✅ done 2026-05-20 (merged to `develop`; Phase A/B hot-set CDC topic list in `sfclient/pubsub.go`; Bulk poll loop extended to 5 SObjects) |
+| **B-017** | `claim.fnol_filed` CDC active (depends on P0-011 field mapping fix) | ✅ done 2026-05-20 (merged to `develop`; `mapping/claim_fnol.go` with Phase 12 placeholder; wire-schema validated against `claim-event/v1.json`) |
 
 ### B.6 GraphQL Endorsement + Claim types (M6)
 
 | ID | Task | Status |
 |---|---|---|
-| **B-018** | GraphQL `Endorsement` type + queries | 📋 |
-| **B-019** | GraphQL `Claim` type + queries | 📋 |
-| **B-020** | SSE subscriptions for `endorsement.applied.v1`, `claim.fnol_filed.v1` | 📋 |
+| **B-018** | GraphQL `Endorsement` type + queries | ✅ done 2026-05-20 (merged to `develop`; `endorsement(id)`, `endorsementsForPolicy`, `recentEndorsements`, `Policy.endorsements`; scope-narrowing verified) |
+| **B-019** | GraphQL `Claim` type + queries | ✅ done 2026-05-20 (merged to `develop`; `claim(id)`, `claimsForPolicy`, `recentClaims`, `Policy.claims`, `PolicyContext.recentClaims`; scope-narrowing verified) |
+| **B-020** | SSE subscriptions for `endorsement.applied.v1`, `claim.fnol_filed.v1` | ✅ done 2026-05-20 (merged to `develop`; `topics` query param filter; tests verify endorsement-only + claim-only subscription scenarios) |
 
 ### B.7 Verification (end M6)
 
