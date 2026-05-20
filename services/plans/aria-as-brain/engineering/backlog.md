@@ -79,6 +79,7 @@ All ratified at engineering meeting:
 | **P0-023** | Scaffold `aria/services/aria-projector/` module (Go, confluent-kafka-go) | go-dev | ✅ done (PR #7 — commit `08b06fb`; /health on :8082) | no (Phase A M2) |
 | **P0-024** | Scaffold `aria/services/sf-canonical-bridge/` module (Go, SF Pub/Sub gRPC + Bulk API; read-only) | go-dev | ✅ done (PR #7 — commit `773961c`; /health on :8083; SF read-only contract in README) | no (Phase A M2) |
 | **P0-025** | Write first canonical migration: `aria/migrations/canonical/000_create_schemas.sql` | postgres-dev | ✅ done (PR #6) | yes |
+| **P0-025b** | Wire canonical migrations into the deploy chain (deploy.yml paths-filter + Dockerfile.migrate + migrate.py multi-`--dir`) + impact-analysis runbook | postgres-dev + devops | ✅ done 2026-05-20 (merged to `develop`; runbook at [[runbooks/aria-as-brain-canonical-migrations]]) |
 | **P0-026** | Set up MSK topic family per `canonical-events-v0.md` (12 partitions each) | devops | 🔄 Terraform written (merged to `develop`); pending engineering review + apply (`infra/terraform/msk_topics.tf` — 12 topics × 12 partitions × 7d retention via `Mongey/kafka` provider; IAM produce/consume policies in `aria_as_brain_iam.tf`) | no |
 | **P0-027** | Postgres roles `aria_canonical_reader` / `aria_agent_writer` / `aria_compliance_reader` / `aria_projector` created | postgres-dev | ✅ done (folded into P0-025; created in `000_create_schemas.sql`) | no |
 
