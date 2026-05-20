@@ -119,3 +119,9 @@ Detailed docs: `docs/resources/{architecture,database-schema,pipeline-operations
 - [[services/kaleidoscope]] — sibling document-intelligence platform (shares VRNA policy-type vocabulary)
 - [[services/terraform]] — deployment
 - [[services/qa-automation]]
+
+## Operational documentation
+
+- [[runbooks/aria-deployment-infrastructure]] — full deployment + AWS infrastructure reference: per-service AWS dependencies, deploy workflow walkthrough, zero-downtime mechanics, blast radius per service, rollback, environment differences
+- [[runbooks/aria-as-brain-canonical-migrations]] — per-migration impact + rollback for the ARIA-as-Brain canonical store
+- [[services/plans/aria-as-brain/README|ARIA-as-Brain program docs]] — charter, roadmap, decisions log, engineering backlog, per-service designs
