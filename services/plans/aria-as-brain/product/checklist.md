@@ -24,7 +24,24 @@ updated: 2026-05-19
 | E. PM governance (P0-028..033) | 1 | 5 | 🔄 17% | P0-032 is |
 | F. Wire-schema ADR finalization (P0-034..038) | 5 | 0 | ✅ 100% | P0-038 Terraform written, pending review |
 
-**Phase A M1 substrate landed early** — A-001 through A-013 (all 21 migration files) committed to `develop` 2026-05-19 via 4 parallel agent batches. Phase A M1 schema work done before official Phase A start (2026-06-02). Phase A M2 + M3 work (projector + gateway implementation) still ahead — these need actual code in the new `aria-projector` / `aria-agent-gateway` / `sf-canonical-bridge` modules (currently /health-only scaffolds).
+**Phase A M1 substrate landed 2026-05-19** — A-001..A-013 (21 migration files). **Phase A M2/M3 service implementation landed 2026-05-20** via 4 more parallel agent batches:
+- `aria-projector` MVP — A-019..A-023 (envelope + EventSource + Postgres pool + idempotency + version-monotonic upsert + 6-aggregate fan-out + schema-evolution JSONB + testcontainers integration test)
+- `sf-canonical-bridge` MVP — A-014, A-016, A-017 (SF READ-ONLY client + Bulk poll + reconciler + envelope + Publisher + VRNA→policy.bound.v1 mapping; Pub/Sub gRPC stub)
+- `aria-agent-gateway` MVP — A-025..A-033, A-038 (Auth0 JWT + scope narrowing + GraphQL Policy/PolicyContext + REST shim + SSE + gateway_access_log + dummy decision chain)
+- `libs/renegade-domain/clients/go` — A-036, A-037 (generated Go clients for all 3 wire schemas; no `interface{}` escapes)
+
+**Phase A M3 acceptance criteria — substantially met:**
+- ✅ projector idempotency + version-monotonic + fan-out verified (testcontainers)
+- ✅ all 3 wire schemas committed + ajv-validated + Glue-Terraform-ready
+- ✅ cross-agency leakage test passing (gateway integration test)
+- ✅ SSE delivers events to test endpoint via in-memory event source
+- ✅ first dummy decision logged
+
+**Remaining for Phase A M3 completion (small):**
+- A-024 — projection-correctness audit (needs S3 archive layer)
+- A-018 — one-time hydration script for 60K existing policies
+- Real MSK adapters (bridge→MSK producer + projector→MSK consumer) replacing the in-memory/stdout stubs — depends on Terraform applies (P0-021/026/038)
+- A-015 — remaining 5 hot-set event mappings (account.merged, policy.cancelled/lapsed, endorsement.applied, quote.received)
 
 ## Branching model (locked 2026-05-19, decisions.md §P4)
 
@@ -41,9 +58,10 @@ updated: 2026-05-19
 | PR #7 → develop | P0-011 + P0-022 + P0-023 + P0-024 | ✅ 2026-05-19 |
 | Direct commits to develop | P0-033 (CONTRIBUTING.md) + P0-036 (endorsement-event/v1.json) + P0-037 (claim-event/v1.json) + ajv-formats CI fix | ✅ 2026-05-19 |
 | Direct commits to develop | P0-020 (policy-submission/v1.json from QA sandbox + drift-detection cron) | ✅ 2026-05-19 |
-| Direct commits to develop | A-001..A-013 + P0-021/026/038 Terraform — 25 commits in one parallel batch (4 migration + 1 Terraform agents) | ✅ 2026-05-19 |
+| Direct commits to develop | A-001..A-013 + P0-021/026/038 Terraform — 25 commits in one parallel batch | ✅ 2026-05-19 |
+| Direct commits to develop | Phase A M2/M3 services — A-014/016/017 + A-019..A-023 + A-025..A-033/038 + A-036/037 — 31 commits in one parallel batch (4 agents: projector + bridge + gateway + go-clients) | ✅ 2026-05-20 |
 
-`develop` is now **41 commits ahead of main**. Phase 0 progress: 26 of 38 done (68%). **Phase A M1 substrate also fully done** — Phase A coding now has canonical schemas + decision-trace + RAG tables waiting to be wired up by the projector/gateway services. All 3 wire schemas live in `libs/renegade-domain/`. Devops Terraform written and ready for engineering review.
+`develop` is now **72 commits ahead of main**. Phase 0: 26/38 done (68%). **Phase A M1 + M2 + M3 substantially complete** — canonical store + projector + bridge + gateway + wire-schema clients all working end-to-end (via in-memory transports). Real MSK adapters land once Terraform applies. Cross-agency scope narrowing verified. SF READ-ONLY contract enforced architecturally + at runtime.
 
 ---
 

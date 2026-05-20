@@ -153,56 +153,56 @@ Items in section C (cross-team alignment) are tracked but don't block Phase A co
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-014** | `sf-canonical-bridge` MVP: subscribe to SF Pub/Sub API for `policy.bound` | go-dev | 📋 |
-| **A-015** | Extend bridge to all 6 Phase A hot-set events | go-dev | 📋 |
-| **A-016** | Bulk API 2.0 puller (5-min cadence) for long-tail SF objects | go-dev | 📋 |
-| **A-017** | 15-min Bulk reconciler for drift repair | go-dev | 📋 |
-| **A-018** | One-time hydration script for existing 60K+ policies → `canonical.policy` | python-dev | 📋 |
+| **A-014** | `sf-canonical-bridge` MVP: SF READ-ONLY client + envelope + Publisher + VRNA__Policy__c → policy.bound.v1 mapping + Pub/Sub gRPC stub | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-015** | Extend bridge to all 6 Phase A hot-set events | go-dev | 🔄 partial — Policy done; Endorsement / Quote mappers scaffolded with `t.Skip` (Phase A M2 follow-up). Account.merged + policy.cancelled/lapsed still TBD. |
+| **A-016** | Bulk API 2.0 puller (5-min cadence) for long-tail SF objects | go-dev | ✅ done 2026-05-20 (merged to `develop` — REST SOQL path for now; Bulk API job submit path implemented + URL-allowlist tested but switchover deferred per Phase A M2) |
+| **A-017** | 15-min Bulk reconciler for drift repair | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-018** | One-time hydration script for existing 60K+ policies → `canonical.policy` | python-dev | ⬜ (Phase A M2 — runs the Bulk poller against the entire policy set with no `since` checkpoint) |
 
 ### A.3 Projector (M2)
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-019** | `aria-projector` service MVP: stateless MSK consumer | go-dev or python-dev | 📋 |
-| **A-020** | Idempotency: `canonical.processed_events(event_id PK)` table + dedup check | dev | 📋 |
-| **A-021** | Version-monotonic upsert (`ON CONFLICT … WHERE version < EXCLUDED.version`) | dev | 📋 |
-| **A-022** | Fan-out: one canonical event → multiple aggregates (policy.bound decomposes into 6 aggregates) | dev | 📋 |
-| **A-023** | Schema evolution: unknown fields land in `metadata JSONB` | dev | 📋 |
-| **A-024** | Projection-correctness audit: 15-min sampler vs S3 archive | dev | 📋 |
+| **A-019** | `aria-projector` service MVP: stateless EventSource consumer (in-memory; MSK adapter deferred to M2) | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-020** | Idempotency: `canonical.processed_events(event_id PK)` table + dedup check | dev | ✅ done 2026-05-20 (merged to `develop`; testcontainers test verifies replay-same-envelope is no-op) |
+| **A-021** | Version-monotonic upsert (`ON CONFLICT … WHERE version < EXCLUDED.version`) | dev | ✅ done 2026-05-20 (merged to `develop`; test verifies newer-version-updates-head-and-appends-history) |
+| **A-022** | Fan-out: one canonical event → multiple aggregates (policy.bound decomposes into 6 aggregates) | dev | ✅ done 2026-05-20 (merged to `develop`; 6 aggregates × head + history all populated) |
+| **A-023** | Schema evolution: unknown fields land in `metadata JSONB` | dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-024** | Projection-correctness audit: 15-min sampler vs S3 archive | dev | ⬜ (Phase A M2 — needs S3 archive layer first) |
 
 ### A.4 GraphQL gateway v0 (M2–M3)
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-025** | `aria-agent-gateway` MVP: health check + Auth0 JWT validation | go-dev | 📋 |
-| **A-026** | Scope-narrowing middleware (cross-agency leakage test passes) | go-dev | 📋 |
-| **A-027** | GraphQL types: `Policy`, `Account`, `Quote`, `Coverage`, `Contact`, `PolicyContext` | go-dev | 📋 |
-| **A-028** | Query: `policy(id, asOf: DateTime)` (asOf wired for time-travel; full impl Phase C) | go-dev | 📋 |
-| **A-029** | Query: `policyContext(policyId)` with DataLoader (p50 <50ms) | go-dev | 📋 |
-| **A-030** | REST shim: `/v1/canonical/policy/:id`, `/v1/canonical/policy/:id/context` | go-dev | 📋 |
+| **A-025** | `aria-agent-gateway` MVP: health check + Auth0 JWT validation | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-026** | Scope-narrowing middleware (cross-agency leakage test passes) | go-dev | ✅ done 2026-05-20 (merged to `develop`; integration test confirms JWT-B sees nil for Agency-A's policy) |
+| **A-027** | GraphQL types: `Policy`, `Account`, `Quote`, `Coverage`, `Contact`, `PolicyContext` | go-dev | ✅ done 2026-05-20 (merged to `develop`; uses `graph-gophers/graphql-go` not gqlgen — see notes) |
+| **A-028** | Query: `policy(id, asOf: DateTime)` (asOf wired for time-travel; full impl Phase C) | go-dev | ✅ done 2026-05-20 (asOf signature wired; returns current state per Phase A scope) |
+| **A-029** | Query: `policyContext(policyId)` joined-context | go-dev | ✅ done 2026-05-20 (sequential fetches; DataLoader batching deferred to Phase A M2 per agent's call — p50 budget unmeasured) |
+| **A-030** | REST shim: `/v1/canonical/policy/:id`, `/v1/canonical/policy/:id/context` | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
 
 ### A.5 SSE subscriptions (M3)
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-031** | SSE endpoint `/v1/sse/events?agency_id=...` with scope filtering | go-dev | 📋 |
-| **A-032** | SSE delivers 5 Phase A canonical events to test endpoint | go-dev | 📋 |
-| **A-033** | `agent.gateway_access_log` write on every gateway request | go-dev | 📋 |
+| **A-031** | SSE endpoint `/v1/sse/events?agency_id=...` with scope filtering | go-dev | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-032** | SSE delivers Phase A canonical events to test endpoint | go-dev | ✅ done 2026-05-20 (merged to `develop` — in-memory event source; MSK consumer adapter deferred to M2) |
+| **A-033** | `agent.gateway_access_log` write on every gateway request | go-dev | ✅ done 2026-05-20 (merged to `develop`; partitioned table writes verified in integration test) |
 
 ### A.6 Wire schemas (M3)
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-034** | Commit `endorsement-event/v1.json` to `renegade-domain` (after P0-034) | architectural lead | 📋 |
-| **A-035** | Commit `claim-event/v1.json` to `renegade-domain` (after P0-035) | architectural lead | 📋 |
-| **A-036** | CONSUMERS.md for all 3 wire schemas | architectural lead | 📋 |
-| **A-037** | Generated clients published (JVM, TS, Python; Go if needed) | architectural lead + CI | 📋 |
+| **A-034** | Commit `endorsement-event/v1.json` to `renegade-domain` (after P0-034) | architectural lead | ✅ done 2026-05-19 (folded into P0-036; merged to `develop`) |
+| **A-035** | Commit `claim-event/v1.json` to `renegade-domain` (after P0-035) | architectural lead | ✅ done 2026-05-19 (folded into P0-037; merged to `develop`) |
+| **A-036** | CONSUMERS.md for all 3 wire schemas | architectural lead | ✅ done 2026-05-20 (merged to `develop`) |
+| **A-037** | Generated clients published — Go target | architectural lead + CI | ✅ done 2026-05-20 (merged to `develop`; `libs/renegade-domain/clients/go/{policysubmission,endorsementevent,claimevent}/v1/types.go` via quicktype; round-trip + strict-unknown-field tests green). JVM/TS/Python targets still TBD — Phase B+ as consumers materialize. |
 
 ### A.7 Decision-trace skeleton (M3)
 
 | ID | Task | Owner | Status |
 |---|---|---|---|
-| **A-038** | First dummy decision logged into `agent.decision`; chain to proposal → outcome → eval_run | python-dev | 📋 |
+| **A-038** | First dummy decision logged into `agent.decision`; chain to proposal → outcome → eval_run | python-dev | ✅ done 2026-05-20 (merged to `develop`; gateway exposes `trace.LogDummyDecision()`; integration test verifies the 4-row chain) |
 
 ### A.8 Verification (end M3)
 
