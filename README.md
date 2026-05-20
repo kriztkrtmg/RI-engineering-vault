@@ -25,7 +25,83 @@ The full reasoning is in [[adrs/adr-001-adopt-obsidian-vault]].
 - **Wider engineering rollout (started 2026-04-29) is live.** If you're reading this on day-1 of onboarding, follow [[00-rollout/onboarding-checklist]].
 - **ARIA-as-Brain** is the first multi-month program documented end-to-end inside the vault — see [[services/plans/aria-as-brain/README|services/plans/aria-as-brain/]] for the working pattern (split: PM-hat `product/` + engineering-hat `engineering/`, with a consolidated [[services/plans/aria-as-brain/product/decisions|decisions log]] and a single-source-of-truth [[services/plans/aria-as-brain/engineering/backlog|backlog]]). Use this layout for future programs that span multiple phases / repos.
 - New top-level ADRs since the April rollout: [[adrs/adr-011-glassview-analytics-service|ADR-011 glassview analytics service]]. ARIA-as-Brain's own ADRs were consolidated into the engineering folder rather than left as separate `adr-NNN-*.md` files — a deliberate choice for tightly-coupled program docs (see [[services/plans/aria-as-brain/product/decisions|product/decisions §P2]]).
+- **Canonical migrations now auto-deploy.** `aria/migrations/canonical/*.sql` (000–034) is in the deploy paths-filter; the migrate ECS task runs `scripts/migrate.py --dir migrations-orch --dir migrations-canonical` with tracking in `schema_migrations`. Per-migration impact + rollback documented in [[runbooks/aria-as-brain-canonical-migrations]].
 - Outstanding work (open in [[00-rollout/docs-refresh-2026-04]]): credential-rotation tickets surfaced during the catalog blitz, and the `vault-sync` Phase-3 vault-PR batch.
+
+---
+
+## Running ARIA-as-Brain locally (against QA Salesforce)
+
+Quick recipe for testing all 8 new ARIA-as-Brain services on your laptop, hitting the **QA Salesforce sandbox** (`renegadeinsurancellc--qastageb`) for the SF READ-ONLY bridge. Full detail in [[services/plans/aria-as-brain/engineering/README|engineering/README]] + the aria repo `Makefile` (run `make aria-as-brain-help` for the live target list).
+
+### 1. One-time setup
+
+```bash
+cd ~/projects/github/aria
+cp .env.example .env
+# Fill in SF_CLIENT_ID, SF_CLIENT_SECRET, SF_INSTANCE_URL (QA sandbox),
+# OPENAI_API_KEY. Everything else has sane local-dev defaults.
+
+pip install python-dotenv "psycopg[binary]>=3.1,<4"
+# Or: make install-pipeline   (installs the full pipeline dev deps)
+```
+
+### 2. Bring up the substrate
+
+```bash
+make infra-canonical          # docker postgres + redis + auto-apply ALL canonical migrations
+                              # (000–034 via scripts/migrate.py, tracked in schema_migrations)
+make aria-as-brain-seed       # insert 1 sample policy + account + contacts + endorsement
+                              # so the gateway has data to query without running the full
+                              # bridge → projector flow (which still needs real MSK)
+```
+
+The migration runner is the **same code path** used by the deploy workflow against staging/prod RDS — a clean local run gives high confidence prod will behave identically. Local + staging + prod all share the `schema_migrations` tracking table; query it any time:
+
+```bash
+make db-shell
+# postgres> SELECT filename, applied_at FROM schema_migrations ORDER BY applied_at;
+```
+
+### 3. Start the services (foreground; Ctrl+C stops all)
+
+```bash
+make local-aria-as-brain      # starts gateway + projector + bridge + renewal + cmd-router
+```
+
+Or one-by-one in separate terminals:
+
+| Service | Make target | Port | Notes |
+|---|---|---|---|
+| aria-agent-gateway | `make local-gateway` | :8080 | GraphQL + REST + SSE |
+| aria-projector | `make local-projector` | :8082 | in-memory event source (real MSK gated on Terraform) |
+| sf-canonical-bridge | `make local-bridge` | :8083 | polls **QA SF READ-ONLY**, dumps envelopes to stdout |
+| aria-renewal-emitter | `make local-renewal` | :8084 | scans canonical.policy for expirations |
+| aria-command-router | `make local-cmd-router` | :8086 | idempotent commands; inproc-stub downstream |
+| aria-rag-populator | `make local-rag-populator` | (CLI) | needs OPENAI_API_KEY |
+| aria-eval-runner | `make local-eval` | (CLI) | writes agent.eval_run |
+| prixa-demo-client | `make local-prixa-demo` | (CLI) | demos canary against local gateway |
+
+### 4. Verify + smoke
+
+```bash
+make health-aria-as-brain     # curl /health on every service
+make gateway-graphql          # sample GraphQL query against seeded data
+make aria-as-brain-smoke      # migrate → seed → eval one pass
+make sf-test-auth             # confirm QA SF connectivity (Connected App creds)
+make clean-aria-as-brain      # kill anything stuck on the canonical ports
+```
+
+### What end-to-end currently means (and doesn't)
+
+| Works locally today | Gated on Terraform apply |
+|---|---|
+| Migrations apply identically to prod via tracked runner | Bridge → MSK → projector real wire-up |
+| Gateway answers GraphQL/REST/SSE against canonical.* | Gateway SSE backed by real MSK consumer |
+| Bridge polls QA SF, maps to canonical envelopes, prints them | Glue Schema Registry validation on producer side |
+| Renewal-emitter, command-router, eval-runner, rag-populator | Real EventBridge schedules + IAM role-based auth |
+
+The Makefile is the source of truth; `make aria-as-brain-help` always shows the current targets.
 
 ---
 
